@@ -479,6 +479,7 @@ tr.new{animation:slide2 .7s cubic-bezier(.2,1.3,.4,1)}
 .dbtn .gold{min-height:54px;padding:0 44px;font:400 26px/1 Lalezar,sans-serif;background:linear-gradient(90deg,#ffc94a,#ff7a3d,#ff4d8d);color:#1a0b1f;border-radius:16px;box-shadow:0 6px 0 #7a2348;animation:stamp .45s cubic-bezier(.2,1.6,.4,1)}
 #draw .conf{position:fixed}
 #dskip[hidden],#ddone[hidden]{display:none}
+#sfx .m{display:none}#sfx.off .m{display:inline}#sfx.off .w{display:none}#sfx.off{opacity:.65}
 </style>
 </head>
 <body>
@@ -492,6 +493,7 @@ tr.new{animation:slide2 .7s cubic-bezier(.2,1.3,.4,1)}
     <button class="ghost" id="undo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 7h-6a5 5 0 0 0 0 10h7"/><path d="M12 4l3 3-3 3"/></svg><span>رجّع آخر شوته</span></button>
     <button class="ghost" id="mus" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></svg><span>شغّل الأغنية</span></button>
     <button class="ghost" id="lstb"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1.2"/><circle cx="4.5" cy="12" r="1.2"/><circle cx="4.5" cy="18" r="1.2"/></svg><span>اللستة</span></button>
+    <button class="ghost" id="sfx" aria-pressed="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z"/><path class="w" d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/><path class="m" d="M16 9l6 6M22 9l-6 6"/></svg><span>الأصوات شغالة</span></button>
     <button class="ghost" id="newg"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" aria-hidden="true"><rect x="7" y="3" width="11" height="15" rx="2"/><path d="M5 7v12a2 2 0 0 0 2 2h9"/></svg><span>عشرة جديدة</span></button>
   </div>
 </header>
@@ -611,6 +613,71 @@ tr.new{animation:slide2 .7s cubic-bezier(.2,1.3,.4,1)}
   </div>
 </div>
 
+<script>
+// ---- interactive sounds, made live with Web Audio (no files): one short sound per kind of action, switchable from the header
+window.Sfx=(()=>{
+  let ac=null,out=null,nb=null,on=true;
+  try{on=localStorage.getItem('west-sfx')!=='0'}catch(e){}
+  const ctx=()=>{
+    if(!ac){const A=window.AudioContext||window.webkitAudioContext;if(!A)return null;ac=new A();
+      const comp=ac.createDynamicsCompressor();out=ac.createGain();out.gain.value=.55;out.connect(comp);comp.connect(ac.destination)}
+    if(ac.state==='suspended')ac.resume();
+    return ac;
+  };
+  const tone=(f,t,d,{type='sine',v=.3,to=null,a=.005}={})=>{const o=ac.createOscillator(),g=ac.createGain();o.type=type;o.frequency.setValueAtTime(f,t);if(to)o.frequency.exponentialRampToValueAtTime(to,t+d);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+a);g.gain.exponentialRampToValueAtTime(.0005,t+d);o.connect(g);g.connect(out);o.start(t);o.stop(t+d+.02)};
+  const noise=(t,d,{f=2000,q=1,v=.3,type='bandpass',to=null}={})=>{
+    if(!nb){nb=ac.createBuffer(1,ac.sampleRate,ac.sampleRate);const x=nb.getChannelData(0);for(let i=0;i<x.length;i++)x[i]=Math.random()*2-1}
+    const s=ac.createBufferSource(),fl=ac.createBiquadFilter(),g=ac.createGain();s.buffer=nb;fl.type=type;fl.frequency.setValueAtTime(f,t);if(to)fl.frequency.exponentialRampToValueAtTime(to,t+d);fl.Q.value=q;
+    g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.0005,t+d);s.connect(fl);fl.connect(g);g.connect(out);s.start(t,Math.random()*.5);s.stop(t+d+.02)};
+  const K={
+    tap:t=>tone(900,t,.06,{type:'triangle',v:.16,to:620}),
+    up:t=>tone(660,t,.08,{type:'triangle',v:.2,to:990}),
+    down:t=>tone(520,t,.08,{type:'triangle',v:.2,to:340}),
+    shot:t=>{noise(t,.08,{f:1800,q:.8,v:.5});tone(180,t,.12,{v:.4,to:90});tone(784,t+.06,.25,{type:'triangle',v:.18});tone(1175,t+.12,.35,{type:'triangle',v:.14})},
+    undo:t=>{tone(700,t,.2,{v:.2,to:300});noise(t,.18,{f:3000,to:600,v:.12})},
+    del:t=>{tone(160,t,.2,{type:'square',v:.07,to:70});noise(t,.1,{f:400,v:.2,type:'lowpass'})},
+    open:t=>{noise(t,.22,{f:500,to:3000,q:.7,v:.16});tone(520,t+.05,.15,{v:.12,to:780})},
+    close:t=>noise(t,.2,{f:3000,to:500,q:.7,v:.14}),
+    add:t=>{tone(440,t,.07,{v:.25,to:880});tone(880,t+.07,.14,{type:'triangle',v:.15})},
+    deal:t=>{for(let i=0;i<4;i++)noise(t+i*.07,.06,{f:2500,q:1.2,v:.35})},
+    beep:t=>tone(880,t,.15,{type:'square',v:.07}),
+    go:t=>tone(1320,t,.4,{type:'square',v:.08}),
+    riffle:t=>{for(let i=0;i<14;i++)noise(t+i*.035+Math.random()*.01,.03,{f:3000+Math.random()*2000,q:2,v:.18})},
+    lift:t=>noise(t,.3,{f:400,to:2500,q:.9,v:.14}),
+    tension:t=>{for(let i=0;i<8;i++)noise(t+i*.1,.06,{f:160,q:.8,v:.45,type:'lowpass'})},
+    flip:t=>{noise(t,.12,{f:2200,q:1.5,v:.35});tone(988,t+.05,.4,{type:'triangle',v:.2});tone(1480,t+.1,.5,{v:.12})},
+    land:t=>{tone(220,t,.15,{v:.3,to:110});noise(t,.05,{f:1200,v:.25})},
+    win:t=>{[523,659,784,1047].forEach((f,i)=>tone(f,t+i*.11,.5,{type:'triangle',v:.2}));[1047,1319,1568].forEach(f=>tone(f,t+.5,.9,{v:.1}))},
+    sik:t=>{tone(110,t,.6,{type:'sawtooth',v:.12,to:55});noise(t,.5,{f:200,to:4000,v:.25});[392,523,659,784,1047,1319].forEach((f,i)=>tone(f,t+.3+i*.07,.6,{type:'square',v:.06}));tone(1568,t+.8,1.2,{type:'triangle',v:.2})}
+  };
+  return {
+    get on(){return on},
+    set(v){on=v;try{localStorage.setItem('west-sfx',v?'1':'0')}catch(e){}},
+    play(n){if(!on||!K[n])return;try{const c=ctx();if(c)K[n](c.currentTime+.01)}catch(e){}}
+  };
+})();
+// every button gets a sound by what it does; buttons whose sound depends on the result (record, add, draw) play it from their own code
+document.addEventListener('click',e=>{
+  const b=e.target.closest('button,summary,.fbtn');if(!b||b.disabled)return;
+  const id=b.id;
+  if((b.type==='submit'&&b.closest('#form,#qadd'))||['qdraw','dskip','mus','sfx'].includes(id))return;
+  let n='tap';
+  if(b.dataset.d==='1')n='up';
+  else if(b.dataset.d==='-1')n='down';
+  else if(id==='undo')n='undo';
+  else if(['newg','again','qgo'].includes(id))n='deal';
+  else if(b.matches('.x,.del,[data-rm]'))n='del';
+  else if(['lstb','nextln','shotLast'].includes(id)||b.matches('[data-shot]'))n='open';
+  else if(['qback','close','shotclose','ddone'].includes(id))n='close';
+  Sfx.play(n);
+},true);
+{
+  const b=document.getElementById('sfx');
+  const ui=()=>{b.querySelector('span').textContent=Sfx.on?'الأصوات شغالة':'الأصوات مقفولة';b.setAttribute('aria-pressed',String(Sfx.on));b.classList.toggle('off',!Sfx.on)};
+  b.addEventListener('click',()=>{Sfx.set(!Sfx.on);ui();Sfx.play('add')});
+  ui();
+}
+</script>
 <script>
 {
 const KEY='cardscore-v1', T=25;
@@ -903,7 +970,7 @@ function check(){
     document.getElementById('wt').textContent='قامت لـ '+lab(r.w);
     document.getElementById('wd').innerHTML=esc(r.why)+'<br>النتيجة: '+[0,1].map(i=>esc(lab(i))+' <bdi dir="ltr" class="sc">'+tot(i)+'</bdi>').join(' · ');
     document.getElementById('wn').innerHTML=qPreview(r.w);
-    o.classList.add('on');o.dataset.shown=String(S.rounds.length);
+    o.classList.add('on');o.dataset.shown=String(S.rounds.length);Sfx.play('win');
     o.querySelectorAll('.conf').forEach(c=>c.remove());
     if(!calm)for(let n=0;n<26;n++){const c=document.createElement('span');c.className='conf';c.textContent='♠♥♣♦'[n%4];
       c.style.cssText=`left:${Math.random()*100}%;color:${['#f6b93b','#d4472a','#fffaf0','#6f95ff'][n%4]};--r:${Math.random()*900-450}deg;animation-duration:${2.2+Math.random()*2}s;animation-delay:${Math.random()*.8}s;font-size:${20+Math.random()*24}px`;
@@ -957,7 +1024,7 @@ document.getElementById('form').addEventListener('submit',e=>{
   const got=[0,1].filter(i=>r[i]===SIK), k=S.rounds.length-1;
   got.forEach(i=>S.siks.push({id:uid(),g:S.g,k,names:lab(i),opp:lab(1-i),pl:S.teams[i].p.slice(),sc:[tot(i),tot(1-i)],en:S.hist.length+1,at:stamp(),ts:Date.now(),first:k===0&&got.length===1}));
   save();renderInputs(false);renderTeams();renderHist();renderSiks();
-  if(got.length)showSik(got,k===0&&got.length===1);
+  if(got.length)showSik(got,k===0&&got.length===1);else Sfx.play('shot');
   check();
 });
 document.getElementById('rows').addEventListener('click',e=>{const b=e.target.closest('[data-del]');if(b)removeRound(+b.dataset.del)});
@@ -1112,7 +1179,7 @@ document.getElementById('qadd').addEventListener('submit',e=>{
   const p=[a.value.trim(),b.value.trim()];
   if(!p[0]||!p[1]){er.textContent='أكتب اسم اللاعبين الاتنين.';(p[0]?b:a).focus();return}
   er.textContent='';
-  S.queue.push({id:uid(),p});a.value='';b.value='';a.focus();
+  S.queue.push({id:uid(),p});a.value='';b.value='';a.focus();Sfx.play('add');
   save();renderList();renderNext();
 });
 document.getElementById('qlist').addEventListener('click',e=>{
@@ -1157,21 +1224,22 @@ async function runDraw(){
   const put=k=>{const el=slotOf(k);if(k<2)el.textContent=names[k];else el.querySelector('.nm').innerHTML=esc(names[k])+(k===2?'<small>الجاي</small>':'');el.classList.add('got')};
   if(!calm){
     say('استعدّو...');
-    for(const t of ['3','2','1']){cd.textContent=t;cd.classList.remove('go');void cd.offsetWidth;cd.classList.add('go');await wait(700);if(skipped)break}
+    for(const t of ['3','2','1']){cd.textContent=t;cd.classList.remove('go');void cd.offsetWidth;cd.classList.add('go');Sfx.play(t==='1'?'go':'beep');await wait(700);if(skipped)break}
     cd.textContent='';
     if(!skipped){
       say('الورق بتخلط...');
+      for(let r=0;r<4;r++)setTimeout(()=>{if(!skipped)Sfx.play('riffle')},r*620);
       await Promise.all([...deck.children].map((c,i)=>{const sd=i%2?1:-1;return run(c.animate([{transform:'none'},{transform:`translate(${sd*85}px,-8px) rotate(${sd*16}deg)`,offset:.4},{transform:`translate(${sd*85}px,-8px) rotate(${sd*16}deg)`,offset:.55},{transform:'none'}],{duration:620,iterations:4,delay:i*25,easing:'ease-in-out'}))}));
     }
     for(let k=0;k<N&&!skipped;k++){
       const c=deck.lastElementChild;if(!c)break;
       say(k===0?'أول فريق في العشرة الأولى...':k===1?'وبلعبو ضد...':k===2?'منو الجاي؟':'رقم '+(k-1)+' في اللستة...');
-      c.style.zIndex=9;
+      c.style.zIndex=9;Sfx.play('lift');
       const lift='translateY(-16px) scale(1.35)';
       await run(c.animate([{transform:'none'},{transform:lift}],{duration:420,easing:'cubic-bezier(.2,1.4,.4,1)',fill:'forwards'}));
-      c.classList.add('hot');
+      c.classList.add('hot');Sfx.play('tension');
       await wait(k<2?1000:550);
-      c.classList.remove('hot');c.classList.add('flip');
+      c.classList.remove('hot');c.classList.add('flip');Sfx.play('flip');
       try{navigator.vibrate?.(k<2?[60,40,60]:40)}catch(e){}
       await wait(k<2?1200:850);
       if(skipped)break;
@@ -1179,13 +1247,13 @@ async function runDraw(){
       const dr=deck.getBoundingClientRect(), tr=tg.getBoundingClientRect();
       const dx=tr.left+tr.width/2-(dr.left+dr.width/2), dy=tr.top+tr.height/2-(dr.top+dr.height/2), sc=Math.max(.3,tr.height/154);
       await run(c.animate([{transform:lift,opacity:1},{transform:`translate(${dx}px,${dy}px) scale(${sc})`,opacity:.3}],{duration:560,easing:'cubic-bezier(.5,0,.3,1)',fill:'forwards'}));
-      c.remove();put(k);
+      c.remove();put(k);Sfx.play('land');
       await wait(300);
     }
   }
   deck.innerHTML='';cd.textContent='';
   names.forEach((_,k)=>{if(!slotOf(k).classList.contains('got'))put(k)});
-  say('القرعة طلعت!');
+  say('القرعة طلعت!');Sfx.play('win');
   skip.hidden=true;done.hidden=false;
   if(!calm)for(let n=0;n<34;n++){const c=document.createElement('span');c.className='conf';c.textContent='♠♥♣♦'[n%4];
     c.style.cssText=`left:${Math.random()*100}%;color:${['#ffc94a','#ff4d8d','#fff6e0','#4ff0c8'][n%4]};--r:${Math.random()*900-450}deg;animation-duration:${2.2+Math.random()*2}s;animation-delay:${Math.random()*.6}s;font-size:${18+Math.random()*24}px`;
@@ -1219,7 +1287,7 @@ function showSik(got,inst){
     const a=n/18*Math.PI*2, d=40+Math.random()*30;
     f.style.cssText=`left:50%;top:45%;--x:${Math.cos(a)*d}vw;--y:${Math.sin(a)*d}vh;--r:${Math.random()*720-360}deg;animation-delay:${(n%6)*.08}s;color:${n%2?'#fff':'#ffdd55'}`;
     o.appendChild(f)}
-  o.classList.add('on');
+  o.classList.add('on');Sfx.play('sik');
   try{navigator.vibrate?.([120,60,120,60,300])}catch(e){}
 }
 document.getElementById('sik').addEventListener('click',()=>{document.getElementById('sik').classList.remove('on');check()});
