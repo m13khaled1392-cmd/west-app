@@ -572,6 +572,7 @@ tr.new{animation:slide2 .7s cubic-bezier(.2,1.3,.4,1)}
 
 <button class="nextln" id="nextln" hidden></button>
 <section class="teams" id="teams"></section>
+<button type="button" class="dealbar" id="dealbar" aria-label="التوزيع والقبول"></button>
 
 <form class="entry" id="form">
   <h2>شوته جديدة</h2>
@@ -666,12 +667,18 @@ tr.new{animation:slide2 .7s cubic-bezier(.2,1.3,.4,1)}
     <div class="dstat" id="dstat" aria-live="polite"></div>
     <div class="dstage"><div class="deck" id="deck"></div><div class="dcd" id="dcd" aria-hidden="true"></div></div>
     <div class="dres">
-      <div class="dmatch"><div class="dlab">العشرة الأولى</div><div class="dpair"><div class="slot" id="ds0"></div><div class="dvs">VS</div><div class="slot" id="ds1"></div></div></div>
+      <div class="dmatch"><div class="dlab">العشرة الأولى</div><div class="dpair"><div class="slot" id="ds0"></div><div class="dvs">VS</div><div class="slot" id="ds1"></div></div><div class="ddeal" id="ddeal"></div></div>
       <ol class="dline" id="dline"></ol>
     </div>
     <div class="dbtn"><button class="ghost" id="dskip">تخطّى</button><button class="gold" id="ddone" hidden>تمام</button></div>
   </div>
 </div>
+
+<div id="dls" role="dialog" aria-modal="true" aria-label="القعدة والتوزيع"><div class="dlbox"><button type="button" class="hdx" id="dlx" aria-label="اقفل">✕</button><h3>القعدة والتوزيع</h3><p class="dlh">أضغط على لاعب عشان يوزّع الشوته دي. القبول دايماً على القاعد شمالو، وبعدها التوزيع بلف براهو.</p><div class="dtab" id="dtab"></div><div class="dsw" id="dsw"></div></div></div>
+
+<div id="dks" role="dialog" aria-modal="true" aria-label="ليه إتدكت؟"><div class="dlbox"><button type="button" class="hdx" id="dkx" aria-label="اقفل">✕</button><h3>ليه إتدكت؟</h3>
+<div class="dkg" id="dkg"><button type="button" data-dk="ask"><b>ورق أبيض</b><small>تختار التوزيع يتغيّر ولا لا</small></button><button type="button" data-dk="8"><b>8 أتو</b><small>التوزيع والقبول بتغيّرو</small></button><button type="button" data-dk="1"><b>أول شوته</b><small>التوزيع والقبول بتغيّرو</small></button></div>
+<div class="dkw" id="dkw" hidden></div></div></div>
 
 <div id="hd" role="dialog" aria-modal="true" aria-label="تفاصيل العشرة"><div class="hdbox"><button type="button" class="hdx" id="hdx" aria-label="اقفل">✕</button><div id="hdc"></div></div></div>
 
@@ -825,7 +832,7 @@ function renderTeams(){
     return `<article class="team${i?' r':''}${lead===i?' lead':''}${hot?' hot':''}${dng?' danger':''}">${hot?'<div class="alert">قرّبت!</div>':''}${dng?'<div class="alert">في خطر!</div>':''}
       <svg class="crown" viewBox="0 0 46 34" aria-hidden="true"><path d="M3 10l10 9 10-16 10 16 10-9-4 22H7z" fill="#f6b93b" stroke="#191628" stroke-width="2.5" stroke-linejoin="round"/><circle cx="23" cy="24" r="3" fill="#d4472a"/></svg>
       <div class="cor t">${su}</div><div class="cor l">${su}</div>
-      <div class="duo2">${[0,1].map(k=>`<button type="button" class="pbtn" data-pin="p${i}${k}" aria-label="صورة اللاعب">${Ph.av(tm.p[k],'lg')}</button>`).join('')}</div>
+      <div class="duo2">${[0,1].map(k=>`<button type="button" class="pbtn" data-pin="p${i}${k}" aria-label="صورة اللاعب">${Ph.av(tm.p[k],'lg')}${(()=>{const n=dlAdv(S.rounds.length);return dlIs(i,k,dlSeat(n))?'<em class="dtag d">يوزّع</em>':dlIs(i,k,dlSeat(n+1))?'<em class="dtag q">يقبل</em>':''})()}</button>`).join('')}</div>
       <div class="pl"><input id="p${i}0" value="${esc(tm.p[0])}" placeholder="اسم اللاعب" aria-label="اسم اللاعب"><input id="p${i}1" value="${esc(tm.p[1])}" placeholder="اسم اللاعب" aria-label="اسم اللاعب"></div>
       <div class="total${v<0?' neg':''}" id="tt${i}">${pp[i]}</div>
       <div class="wins">شالوا <b>${S.wins[i]}</b> ${S.wins[i]>=3&&S.wins[i]<=10?'عشرات':'عشرة'}</div>
@@ -837,7 +844,7 @@ function renderTeams(){
     document.getElementById('mk'+i).style.left=posOf(t[i])+'%';
     tween(document.getElementById('tt'+i),pp[i],t[i]);
   })));
-  prev=t;
+  prev=t;renderDeal();
   [0,1].forEach(i=>{
     const on=(id,f)=>document.getElementById(id).addEventListener('change',e=>{f(e.target.value.trim());qNames();save();renderNext();renderHist();renderInputs(true)});
     on('p'+i+'0',v=>S.teams[i].p[0]=v);
@@ -862,7 +869,7 @@ function renderHist(){
   let a=[0,0];
   const rows=S.rounds.map((r,k)=>{a=[a[0]+r[0],a[1]+r[1]];
     const c=v=>v>0?'p':v<0?'m':'';
-    return `<tr><td>${k+1}</td>${!r[0]&&!r[1]?'<td colspan="2" class="dkc">إتدكت</td>':''}${(!r[0]&&!r[1]?[]:[0,1]).map(i=>`<td class="${c(r[i])}"><bdi dir="ltr">${r[i]>0?'+':''}${r[i]}</bdi> <small><bdi dir="ltr">(${a[i]})</bdi></small>${r[i]===SIK?'<span class="sk">سيك</span>':''}</td>`).join('')}<td><button class="x" data-del="${k}" aria-label="أمسح الشوته">أمسح</button></td></tr>`});
+    return `<tr><td>${k+1}<small class="dlr">${esc(dlName(dlSeat(dlAdv(k))))}</small></td>${!r[0]&&!r[1]?'<td colspan="2" class="dkc">إتدكت'+dkWhy(r)+'</td>':''}${(!r[0]&&!r[1]?[]:[0,1]).map(i=>`<td class="${c(r[i])}"><bdi dir="ltr">${r[i]>0?'+':''}${r[i]}</bdi> <small><bdi dir="ltr">(${a[i]})</bdi></small>${r[i]===SIK?'<span class="sk">سيك</span>':''}</td>`).join('')}<td><button class="x" data-del="${k}" aria-label="أمسح الشوته">أمسح</button></td></tr>`});
   const grew=lastLen>=0&&S.rounds.length>lastLen;lastLen=S.rounds.length;
   if(grew&&rows.length)rows[rows.length-1]=rows[rows.length-1].replace('<tr>','<tr class="new">');
   document.getElementById('rows').innerHTML=rows.length?rows.reverse().join(''):`<tr><td colspan="4" class="empty">لسه ما في شوتات. سجّل أول شوته من فوق.</td></tr>`;
@@ -964,7 +971,7 @@ function openHist(k,no){
   let rows='';
   if(x.r&&x.r.length){let a=[0,0];
     rows='<table class="hdt"><thead><tr><th>#</th><th>'+esc(x.names[0])+'</th><th>'+esc(x.names[1])+'</th></tr></thead><tbody>'+x.r.map((r,j)=>{a=[a[0]+r[0],a[1]+r[1]];
-      return `<tr style="--d:${Math.min(j*.04,.8)+.45}s"><td>${j+1}</td>${!r[0]&&!r[1]?'<td colspan="2" class="dkc">إتدكت</td>':''}${(!r[0]&&!r[1]?[]:[0,1]).map(i=>`<td class="${r[i]>0?'p':r[i]<0?'m':''}"><bdi dir="ltr">${r[i]>0?'+':''}${r[i]}</bdi> <small><bdi dir="ltr">(${a[i]})</bdi></small>${r[i]===SIK?'<span class="sk">سيك</span>':''}</td>`).join('')}</tr>`}).join('')+'</tbody></table>'}
+      return `<tr style="--d:${Math.min(j*.04,.8)+.45}s"><td>${j+1}${x.dl&&x.dl[j]?'<small class="dlr">'+esc(x.dl[j])+'</small>':''}</td>${!r[0]&&!r[1]?'<td colspan="2" class="dkc">إتدكت'+dkWhy(r)+'</td>':''}${(!r[0]&&!r[1]?[]:[0,1]).map(i=>`<td class="${r[i]>0?'p':r[i]<0?'m':''}"><bdi dir="ltr">${r[i]>0?'+':''}${r[i]}</bdi> <small><bdi dir="ltr">(${a[i]})</bdi></small>${r[i]===SIK?'<span class="sk">سيك</span>':''}</td>`).join('')}</tr>`}).join('')+'</tbody></table>'}
   document.getElementById('hdc').innerHTML=`
     <div class="hdday">${esc(dayName([{x}]))}${no?' · العشرة رقم '+no:''}</div>
     <h3 class="hdw">قامت لـ ${esc(x.names[x.w])}</h3>
@@ -1036,6 +1043,32 @@ function renderHof(){
       ${v.slice().reverse().map(x=>`<div class="one">${sikLines(x)}${x.first?'<div class="ln w"><span>سيك وش، العشرة قامت طوالي</span></div>':''}</div>`).join('')}
     </div></details>`).join(''):'<p class="empty">لسه ما في زول دخل لوحة الشرف. أول سيك بدخّل صاحبو هنا.</p>');
 }
+// dealing: four seats round the table; the player on the dealer's left accepts, then deals the next shot
+const dlNew=()=>{const x=Math.random()<.5?0:1,a=Math.random()<.5?0:1,b=Math.random()<.5?0:1;return {o:[[x,a],[1-x,b],[x,1-a],[1-x,1-b]],s:0}};
+const dlSeat=n=>{if(!S.deal)S.deal=dlNew();return S.deal.o[((S.deal.s+n)%4+4)%4]};
+const dlName=sp=>S.teams[sp[0]].p[sp[1]]||('لاعب '+(sp[0]*2+sp[1]+1));
+const dlNow=()=>{const n=dlAdv(S.rounds.length);return {d:dlSeat(n),q:dlSeat(n+1)}};
+const dlIs=(i,k,sp)=>sp[0]===i&&sp[1]===k;
+// a dead shot (إتدكت) moves the deal on, unless it was white cards and the players chose to deal again ('W')
+const dlAdv=k=>S.rounds.slice(0,k).filter(r=>r[2]!=='W').length;
+const DKW={w:'ورق أبيض',W:'ورق أبيض',8:'8 أتو',1:'أول شوته'};
+const dkWhy=r=>r&&r[2]&&DKW[r[2]]?'<small class="dkr">'+DKW[r[2]]+(r[2]==='W'?' · نفس التوزيع':'')+'</small>':'';
+function renderDeal(){
+  const b=document.getElementById('dealbar');if(!b)return;const {d,q}=dlNow();
+  b.innerHTML=`<span class="dd">${Ph.av(dlName(d),'sm')}<span><small>التوزيع على</small><b>${esc(dlName(d))}</b></span></span><span class="dar" aria-hidden="true">←</span><span class="dq">${Ph.av(dlName(q),'sm')}<span><small>القبول على</small><b>${esc(dlName(q))}</b></span></span><span class="dch">غيّر</span>`;
+  if(document.getElementById('dls').classList.contains('on'))renderDls();
+}
+function renderDls(){
+  const {d,q}=dlNow(),pos=['b','l','t','r'];
+  document.getElementById('dtab').innerHTML='<div class="tbl" aria-hidden="true">♠&#xFE0E;</div>'+S.deal.o.map((sp,j)=>{const isD=sp===d,isQ=sp===q;return `<button type="button" class="seat ${pos[j]}${isD?' d':''}${isQ?' q':''} t${sp[0]}" data-seat="${j}">${Ph.av(dlName(sp),'md')}<span>${esc(dlName(sp))}</span>${isD?'<em>يوزّع</em>':isQ?'<em>يقبل</em>':''}</button>`}).join('');
+  document.getElementById('dsw').innerHTML=[0,1].map(i=>`<button type="button" class="ghost" data-dsw="${i}">⇄ بدّل قعدة ${esc(lab(i))}</button>`).join('');
+}
+document.getElementById('dealbar').addEventListener('click',()=>{dlSeat(0);renderDls();document.getElementById('dls').classList.add('on')});
+document.getElementById('dls').addEventListener('click',e=>{
+  if(e.target.id==='dls'||e.target.closest('#dlx')){e.currentTarget.classList.remove('on');return}
+  const s=e.target.closest('[data-seat]');if(s){S.deal.s=((+s.dataset.seat-dlAdv(S.rounds.length))%4+4)%4;save();renderTeams();renderHist();return}
+  const w=e.target.closest('[data-dsw]');if(w){const i=+w.dataset.dsw;S.deal.o.forEach(sp=>{if(sp[0]===i)sp[1]=1-sp[1]});save();renderTeams();renderHist()}
+});
 function render(){renderNext();renderHof();renderTeams();renderInputs(true);renderHist();renderPast();renderSiks();check()}
 // photos and screens (ui.js): redraw where photos show, list the players, and fill the list screen when it opens
 Ph.changed=()=>{renderTeams();renderList();renderPast();renderSiks()};
@@ -1044,7 +1077,7 @@ Tabs.on('list',()=>{qEdit=null;renderList()});
 
 function check(){
   const r=result(), o=document.getElementById('over');
-  if(r&&!S.done){S.done=true;S.wins[r.w]++;S.hist.push({id:uid(),w:r.w,names:[lab(0),lab(1)],sc:[tot(0),tot(1)],n:S.rounds.length,at:stamp(),ts:Date.now(),sik:firstSik()>=0,st:S.gStart||null,r:S.rounds.map(x=>x.slice())});save();renderTeams();renderPast()}
+  if(r&&!S.done){S.done=true;S.wins[r.w]++;S.hist.push({id:uid(),w:r.w,names:[lab(0),lab(1)],sc:[tot(0),tot(1)],n:S.rounds.length,at:stamp(),ts:Date.now(),sik:firstSik()>=0,st:S.gStart||null,r:S.rounds.map(x=>x.slice()),dl:S.rounds.map((_,k)=>dlName(dlSeat(dlAdv(k))))});save();renderTeams();renderPast()}
   if(!r&&S.done){S.done=false;S.wins=S.wins;save()}
   if(r&&!document.getElementById('sik').classList.contains('on')&&o.dataset.shown!==String(S.rounds.length)){
     document.getElementById('wt').textContent='قامت لـ '+lab(r.w);document.getElementById('wph').innerHTML=Ph.cards(S.teams[r.w].p);
@@ -1071,6 +1104,7 @@ function removeRound(k){
 function newGame(){
   const fin=S.done?result():null;
   if(fin)qRotate(fin.w);
+  if(S.deal)S.deal.s=(S.deal.s+dlAdv(S.rounds.length))%4;
   S.rounds=[];S.done=false;S.g++;save();
   document.getElementById('over').classList.remove('on');
   document.getElementById('over').dataset.shown='';
@@ -1129,12 +1163,23 @@ document.getElementById('rows').addEventListener('click',e=>{const b=e.target.cl
 document.getElementById('undo').addEventListener('click',()=>{if(S.rounds.length)removeRound(S.rounds.length-1)});
 document.getElementById('newg').addEventListener('click',newGame);
 // a shot that was dealt but not played: counts as a shot with no score
-document.getElementById('dkt').addEventListener('click',()=>{
+function addDkt(code){
   if(S.done){newGame()}
   if(!S.rounds.length)S.gStart=Date.now();
-  S.rounds.push([0,0]);document.getElementById('ferr').textContent='';
+  S.rounds.push(code?[0,0,code]:[0,0]);document.getElementById('ferr').textContent='';
   save();renderInputs(false);renderTeams();renderHist();renderSiks();
   Sfx.play('deal');Ph.stamp('إتدكت');check();
+}
+// إتدكت asks why: white cards (deal moves on or not), 8 أتو, or first shot
+const dks=document.getElementById('dks');
+document.getElementById('dkt').addEventListener('click',()=>{document.getElementById('dkg').hidden=false;document.getElementById('dkw').hidden=true;dks.classList.add('on')});
+dks.addEventListener('click',e=>{
+  if(e.target.id==='dks'||e.target.closest('#dkx')){dks.classList.remove('on');return}
+  const b=e.target.closest('[data-dk]');if(!b)return;
+  if(b.dataset.dk==='ask'){const {d,q}=dlNow();
+    document.getElementById('dkw').innerHTML=`<p>ورق أبيض: التوزيع يتغيّر ولا لا؟</p><button type="button" class="gold" data-dk="w">أيوه يتغيّر<small>التوزيع يمشي لـ ${esc(dlName(q))}</small></button><button type="button" class="ghost" data-dk="W">لا ما يتغيّر<small>${esc(dlName(d))} يوزّع تاني</small></button>`;
+    document.getElementById('dkg').hidden=true;document.getElementById('dkw').hidden=false;return}
+  dks.classList.remove('on');addDkt(b.dataset.dk);
 });
 // ---- calm background music, made live in the browser: oud-like plucks on a Sudanese-style pentatonic scale over a soft 6/8 daluka beat
 const Music=(()=>{
@@ -1333,7 +1378,7 @@ async function runDraw(){
   drawing=true;
   const $=id=>document.getElementById(id), names=a.map(qName), N=names.length;
   const stat=$('dstat'), deck=$('deck'), line=$('dline'), s0=$('ds0'), s1=$('ds1'), skip=$('dskip'), done=$('ddone'), cd=$('dcd');
-  [s0,s1].forEach(s=>{s.className='slot';s.textContent='؟'});
+  [s0,s1].forEach(s=>{s.className='slot';s.textContent='؟'});$('ddeal').innerHTML='';$('ddeal').classList.remove('on');
   line.innerHTML=names.slice(2).map((_,k)=>`<li${k===0?' class="nx"':''}><span class="no">${k+1}</span><span class="nm">؟</span></li>`).join('');
   drawEl.querySelectorAll('.conf').forEach(c=>c.remove());
   // last card in the DOM sits on top and is the first one revealed
@@ -1378,6 +1423,9 @@ async function runDraw(){
   }
   deck.innerHTML='';cd.textContent='';
   names.forEach((_,k)=>{if(!slotOf(k).classList.contains('got'))put(k)});
+  {const dn=dlNew();S.dealNext=dn;save();const nm=sp=>esc(a[sp[0]].p[sp[1]]);
+  if(!skipped&&!calm){say('منو بيوزّع أول شوته؟');Sfx.play('tension');await wait(1400)}
+  const dd=$('ddeal');dd.innerHTML=`<span class="dd">${Ph.av(a[dn.o[0][0]].p[dn.o[0][1]],'sm')}<span><small>التوزيع على</small><b>${nm(dn.o[0])}</b></span></span><span class="dq">${Ph.av(a[dn.o[1][0]].p[dn.o[1][1]],'sm')}<span><small>القبول على</small><b>${nm(dn.o[1])}</b></span></span>`;dd.classList.add('on');Sfx.play('flip')}
   say('القرعة طلعت!');Sfx.play('win');drawEl.scrollTo({top:0,left:0,behavior:calm?'auto':'smooth'});
   skip.hidden=true;done.hidden=false;
   if(!calm)for(let n=0;n<34;n++){const c=document.createElement('span');c.className='conf';c.textContent='♠♥♣♦'[n%4];
@@ -1393,6 +1441,7 @@ qgo.addEventListener('click',()=>{
   delete qgo.dataset.sure;qgo.textContent='يلا نبدأ';qgo.classList.remove('sure');
   S.queue=o;S.qOn=true;qLoad(o.slice(0,2));S.wins=[0,0];
   S.done=false;newGame();
+  if(S.dealNext){S.deal=S.dealNext;delete S.dealNext;save();renderTeams();renderHist()}
   qClose();window.scrollTo({top:0,behavior:calm?'auto':'smooth'});
   document.body.classList.add('deal');setTimeout(()=>document.body.classList.remove('deal'),1600);
 });
