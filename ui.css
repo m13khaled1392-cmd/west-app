@@ -125,3 +125,21 @@ body.modal #tabs{opacity:0;pointer-events:none}
 .qi .nm{flex:1 1 130px}
 .qi .ops{margin-inline-start:auto}
 .qi.ed .qe{flex:1 1 200px}
+/* bigger photos */
+.pav.xs,.pduo.xs{--s:32px}.pav.sm,.pduo.sm{--s:46px}.pav.md,.pduo.md{--s:76px}.pav.dk,.pduo.dk{--s:52px}
+.pav.lg{--s:88px}
+.pduo>*+*{margin-inline-start:calc(var(--s,46px)*-.18)}
+.duo2{gap:6px;margin:4px 0 8px}
+.duo2 .pbtn+.pbtn{margin-inline-start:0}
+.duo2 .pbtn:nth-child(2){transform:none}
+.duo2 .pbtn:nth-child(2):hover{transform:translateY(-2px) scale(1.05)}
+@media(max-width:560px){.pav.lg{--s:min(76px,19vw)}.duo2{gap:4px}}
+.qi{padding-block:10px}
+.it.hb{min-height:66px}
+.hds{padding:14px 8px}
+.wph .pcard{--w:min(148px,40vw)}
+.wph .pcard:nth-child(2){margin-inline-start:-20px}
+.wph.sk .pcard{--w:min(160px,42vw)}
+.dc .fc .pduo{margin:0}
+.slot{min-height:96px}
+.wph.sk .pcard{--w:min(112px,28vw)}
