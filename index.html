@@ -677,7 +677,7 @@ tr.new{animation:slide2 .7s cubic-bezier(.2,1.3,.4,1)}
 <div id="dls" role="dialog" aria-modal="true" aria-label="القعدة والتوزيع"><div class="dlbox"><button type="button" class="hdx" id="dlx" aria-label="اقفل">✕</button><h3>القعدة والتوزيع</h3><p class="dlh">أضغط على لاعب عشان يوزّع الشوته دي. القبول دايماً على القاعد شمالو، وبعدها التوزيع بلف براهو.</p><div class="dtab" id="dtab"></div><div class="dsw" id="dsw"></div></div></div>
 
 <div id="dks" role="dialog" aria-modal="true" aria-label="ليه إتدكت؟"><div class="dlbox"><button type="button" class="hdx" id="dkx" aria-label="اقفل">✕</button><h3>ليه إتدكت؟</h3>
-<div class="dkg" id="dkg"><button type="button" data-dk="ask"><b>ورق أبيض</b><small>تختار التوزيع يتغيّر ولا لا</small></button><button type="button" data-dk="8"><b>8 أتو</b><small>التوزيع والقبول بتغيّرو</small></button><button type="button" data-dk="1"><b>أول شوته</b><small>التوزيع والقبول بتغيّرو</small></button></div>
+<div class="dkg" id="dkg"><button type="button" data-dk="ask"><b>ورق أبيض</b><small>تختار التوزيع يتغيّر ولا لا</small></button><button type="button" data-dk="8"><b>8 أتو</b><small>التوزيع والقبول ما بتغيّرو</small></button><button type="button" data-dk="1"><b>أول شوته</b><small>التوزيع والقبول بتغيّرو</small></button></div>
 <div class="dkw" id="dkw" hidden></div></div></div>
 
 <div id="hd" role="dialog" aria-modal="true" aria-label="تفاصيل العشرة"><div class="hdbox"><button type="button" class="hdx" id="hdx" aria-label="اقفل">✕</button><div id="hdc"></div></div></div>
@@ -832,7 +832,7 @@ function renderTeams(){
     return `<article class="team${i?' r':''}${lead===i?' lead':''}${hot?' hot':''}${dng?' danger':''}">${hot?'<div class="alert">قرّبت!</div>':''}${dng?'<div class="alert">في خطر!</div>':''}
       <svg class="crown" viewBox="0 0 46 34" aria-hidden="true"><path d="M3 10l10 9 10-16 10 16 10-9-4 22H7z" fill="#f6b93b" stroke="#191628" stroke-width="2.5" stroke-linejoin="round"/><circle cx="23" cy="24" r="3" fill="#d4472a"/></svg>
       <div class="cor t">${su}</div><div class="cor l">${su}</div>
-      <div class="duo2">${[0,1].map(k=>`<button type="button" class="pbtn" data-pin="p${i}${k}" aria-label="صورة اللاعب">${Ph.av(tm.p[k],'lg')}${(()=>{const n=dlAdv(S.rounds.length);return dlIs(i,k,dlSeat(n))?'<em class="dtag d">يوزّع</em>':dlIs(i,k,dlSeat(n+1))?'<em class="dtag q">يقبل</em>':''})()}</button>`).join('')}</div>
+      <div class="duo2">${[0,1].map(k=>`<button type="button" class="pbtn" data-pin="p${i}${k}" aria-label="صورة اللاعب">${Ph.av(tm.p[k],'lg')}${(()=>{const n=dlCur();return dlIs(i,k,dlSeat(n))?'<em class="dtag d">يوزّع</em>':dlIs(i,k,dlSeat(n+1))?'<em class="dtag q">قبوله</em>':''})()}</button>`).join('')}</div>
       <div class="pl"><input id="p${i}0" value="${esc(tm.p[0])}" placeholder="اسم اللاعب" aria-label="اسم اللاعب"><input id="p${i}1" value="${esc(tm.p[1])}" placeholder="اسم اللاعب" aria-label="اسم اللاعب"></div>
       <div class="total${v<0?' neg':''}" id="tt${i}">${pp[i]}</div>
       <div class="wins">شالوا <b>${S.wins[i]}</b> ${S.wins[i]>=3&&S.wins[i]<=10?'عشرات':'عشرة'}</div>
@@ -1015,6 +1015,7 @@ function renderQ(){
 function sikLines(x){
   const L=(a,b)=>`<div class="ln mu"><span>${a}</span><span>${b}</span></div>`;
   return L('السيك على',`<b>${esc(x.opp||'ما معروف')}</b>`)+
+    (x.dq?L('كانت في قبول',`<b>${esc(x.dq)}</b>`):'')+
     (x.en?L('العشرة',`رقم ${x.en}`):'')+
     L('الشوته',x.k+1)+
     (x.sc?L('النتيجة بعد السيك',`<bdi dir="ltr" class="sc">${x.sc[0]}</bdi> مقابل <bdi dir="ltr" class="sc">${x.sc[1]}</bdi>`):'')+
@@ -1047,10 +1048,12 @@ function renderHof(){
 const dlNew=()=>{const x=Math.random()<.5?0:1,a=Math.random()<.5?0:1,b=Math.random()<.5?0:1;return {o:[[x,a],[1-x,b],[x,1-a],[1-x,1-b]],s:0}};
 const dlSeat=n=>{if(!S.deal)S.deal=dlNew();return S.deal.o[((S.deal.s+n)%4+4)%4]};
 const dlName=sp=>S.teams[sp[0]].p[sp[1]]||('لاعب '+(sp[0]*2+sp[1]+1));
-const dlNow=()=>{const n=dlAdv(S.rounds.length);return {d:dlSeat(n),q:dlSeat(n+1)}};
+const dlNow=()=>{const n=dlCur();return {d:dlSeat(n),q:dlSeat(n+1)}};
 const dlIs=(i,k,sp)=>sp[0]===i&&sp[1]===k;
 // a dead shot (إتدكت) moves the deal on, unless it was white cards and the players chose to deal again ('W')
-const dlAdv=k=>S.rounds.slice(0,k).filter(r=>r[2]!=='W').length;
+const dlAdv=k=>S.rounds.slice(0,k).filter(r=>r[2]!=='W'&&r[2]!=='8').length;
+// the next game starts with whoever accepted the last shot
+const dlCur=()=>dlAdv(S.rounds.length);
 const DKW={w:'ورق أبيض',W:'ورق أبيض',8:'8 أتو',1:'أول شوته'};
 const dkWhy=r=>r&&r[2]&&DKW[r[2]]?'<small class="dkr">'+DKW[r[2]]+(r[2]==='W'?' · نفس التوزيع':'')+'</small>':'';
 function renderDeal(){
@@ -1060,13 +1063,13 @@ function renderDeal(){
 }
 function renderDls(){
   const {d,q}=dlNow(),pos=['b','l','t','r'];
-  document.getElementById('dtab').innerHTML='<div class="tbl" aria-hidden="true">♠&#xFE0E;</div>'+S.deal.o.map((sp,j)=>{const isD=sp===d,isQ=sp===q;return `<button type="button" class="seat ${pos[j]}${isD?' d':''}${isQ?' q':''} t${sp[0]}" data-seat="${j}">${Ph.av(dlName(sp),'md')}<span>${esc(dlName(sp))}</span>${isD?'<em>يوزّع</em>':isQ?'<em>يقبل</em>':''}</button>`}).join('');
-  document.getElementById('dsw').innerHTML=[0,1].map(i=>`<button type="button" class="ghost" data-dsw="${i}">⇄ بدّل قعدة ${esc(lab(i))}</button>`).join('');
+  document.getElementById('dtab').innerHTML='<div class="tbl" aria-hidden="true">♠&#xFE0E;</div>'+S.deal.o.map((sp,j)=>{const isD=sp===d,isQ=sp===q;return `<button type="button" class="seat ${pos[j]}${isD?' d':''}${isQ?' q':''} t${sp[0]}" data-seat="${j}">${Ph.av(dlName(sp),'md')}<span>${esc(dlName(sp))}</span>${isD?'<em>يوزّع</em>':isQ?'<em>قبوله</em>':''}</button>`}).join('');
+  document.getElementById('dsw').innerHTML=S.rounds.length&&!S.done?'<p class="dlh">القعدة بتتبدّل قبل أول شوته بس.</p>':[0,1].map(i=>`<button type="button" class="ghost" data-dsw="${i}">⇄ بدّل قعدة ${esc(lab(i))}</button>`).join('');
 }
 document.getElementById('dealbar').addEventListener('click',()=>{dlSeat(0);renderDls();document.getElementById('dls').classList.add('on')});
 document.getElementById('dls').addEventListener('click',e=>{
   if(e.target.id==='dls'||e.target.closest('#dlx')){e.currentTarget.classList.remove('on');return}
-  const s=e.target.closest('[data-seat]');if(s){S.deal.s=((+s.dataset.seat-dlAdv(S.rounds.length))%4+4)%4;save();renderTeams();renderHist();return}
+  const s=e.target.closest('[data-seat]');if(s){S.deal.s=((+s.dataset.seat-dlCur())%4+4)%4;save();renderTeams();renderHist();return}
   const w=e.target.closest('[data-dsw]');if(w){const i=+w.dataset.dsw;S.deal.o.forEach(sp=>{if(sp[0]===i)sp[1]=1-sp[1]});save();renderTeams();renderHist()}
 });
 function render(){renderNext();renderHof();renderTeams();renderInputs(true);renderHist();renderPast();renderSiks();check()}
@@ -1154,7 +1157,7 @@ document.getElementById('form').addEventListener('submit',e=>{
   if(!S.rounds.length)S.gStart=Date.now();
   S.rounds.push(r);
   const got=[0,1].filter(i=>r[i]===SIK), k=S.rounds.length-1;
-  got.forEach(i=>S.siks.push({id:uid(),g:S.g,k,names:lab(i),opp:lab(1-i),pl:S.teams[i].p.slice(),sc:[tot(i),tot(1-i)],en:S.hist.length+1,at:stamp(),ts:Date.now(),first:k===0&&got.length===1}));
+  got.forEach(i=>S.siks.push({id:uid(),g:S.g,k,names:lab(i),opp:lab(1-i),pl:S.teams[i].p.slice(),sc:[tot(i),tot(1-i)],en:S.hist.length+1,dq:dlName(dlSeat(dlAdv(k)+1)),at:stamp(),ts:Date.now(),first:k===0&&got.length===1}));
   save();renderInputs(false);renderTeams();renderHist();renderSiks();fxShot(r);
   if(got.length)showSik(got,k===0&&got.length===1);else Sfx.play('shot');
   check();
@@ -1172,7 +1175,7 @@ function addDkt(code){
 }
 // إتدكت asks why: white cards (deal moves on or not), 8 أتو, or first shot
 const dks=document.getElementById('dks');
-document.getElementById('dkt').addEventListener('click',()=>{document.getElementById('dkg').hidden=false;document.getElementById('dkw').hidden=true;dks.classList.add('on')});
+document.getElementById('dkt').addEventListener('click',()=>{dks.querySelector('[data-dk="1"]').hidden=!!S.rounds.length&&!S.done;document.getElementById('dkg').hidden=false;document.getElementById('dkw').hidden=true;dks.classList.add('on')});
 dks.addEventListener('click',e=>{
   if(e.target.id==='dks'||e.target.closest('#dkx')){dks.classList.remove('on');return}
   const b=e.target.closest('[data-dk]');if(!b)return;
@@ -1423,9 +1426,21 @@ async function runDraw(){
   }
   deck.innerHTML='';cd.textContent='';
   names.forEach((_,k)=>{if(!slotOf(k).classList.contains('got'))put(k)});
-  {const dn=dlNew();S.dealNext=dn;save();const nm=sp=>esc(a[sp[0]].p[sp[1]]);
-  if(!skipped&&!calm){say('منو بيوزّع أول شوته؟');Sfx.play('tension');await wait(1400)}
-  const dd=$('ddeal');dd.innerHTML=`<span class="dd">${Ph.av(a[dn.o[0][0]].p[dn.o[0][1]],'sm')}<span><small>التوزيع على</small><b>${nm(dn.o[0])}</b></span></span><span class="dq">${Ph.av(a[dn.o[1][0]].p[dn.o[1][1]],'sm')}<span><small>القبول على</small><b>${nm(dn.o[1])}</b></span></span>`;dd.classList.add('on');Sfx.play('flip')}
+  {// second draw: who deals the first shot; the light runs round the four players and slows down on the dealer
+  const dn=dlNew();S.dealNext=dn;save();
+  const pl=[[0,0],[0,1],[1,0],[1,1]], dd=$('ddeal'), tgt=pl.findIndex(p=>p[0]===dn.o[0][0]&&p[1]===dn.o[0][1]);
+  dd.innerHTML='<div class="dlab">قرعة التوزيع</div><div class="drl">'+pl.map(([i,k],j)=>`<span class="dch2" data-j="${j}">${Ph.av(a[i].p[k],'sm')}<b>${esc(a[i].p[k])}</b><em></em></span>`).join('')+'</div>';
+  dd.classList.add('on');
+  const chip=j=>dd.querySelector(`[data-j="${j}"]`), lit=j=>dd.querySelectorAll('.dch2').forEach(e=>e.classList.toggle('hl',+e.dataset.j===j));
+  {const r=dd.getBoundingClientRect(),hb=innerHeight-24;if(r.bottom>hb)drawEl.scrollTop+=r.bottom-hb}
+  if(!skipped&&!calm){say('قرعة التوزيع...');Sfx.play('tension');await wait(500);
+    const T=13+tgt;for(let s=0;s<T&&!skipped;s++){lit(s%4);Sfx.play('beep');await wait(70+s*s*2.4)}}
+  lit(-1);
+  const d=chip(tgt), q=chip(pl.findIndex(p=>p[0]===dn.o[1][0]&&p[1]===dn.o[1][1]));
+  d.classList.add('d');d.querySelector('em').textContent='يوزّع';Sfx.play('flip');try{navigator.vibrate?.([60,40,60])}catch(e){}
+  await wait(700);
+  q.classList.add('q');q.querySelector('em').textContent='قبول';Sfx.play('land');
+  await wait(600)}
   say('القرعة طلعت!');Sfx.play('win');drawEl.scrollTo({top:0,left:0,behavior:calm?'auto':'smooth'});
   skip.hidden=true;done.hidden=false;
   if(!calm)for(let n=0;n<34;n++){const c=document.createElement('span');c.className='conf';c.textContent='♠♥♣♦'[n%4];

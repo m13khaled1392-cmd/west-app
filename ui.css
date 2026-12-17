@@ -276,3 +276,31 @@ td.dkc{color:var(--gold);font-weight:800;letter-spacing:.02em}
 .dkg[hidden],.dkw[hidden]{display:none}
 .dtab{height:330px}.dtab .tbl{inset:122px 100px}
 .dealbar .pav,.ddeal .pav{--s:40px;flex:none}
+/* play: photos in tall card frames */
+.team .duo2{gap:6px}
+.team .duo2 .pbtn+.pbtn{margin-inline-start:0}
+.team .duo2 .pbtn:nth-child(2){transform:none}
+.team .duo2 .pbtn:nth-child(2):hover{transform:translateY(-2px) scale(1.04)}
+.team .pbtn{border-radius:18px}
+.team .pav.lg{--s:min(86px,21vw);height:calc(var(--s)*1.28);border-radius:18px;padding:4px}
+.team .pav.lg>*{border-radius:14px}
+.team .pav.lg::before{border-radius:22px}
+.team .pav.lg:not(.has)::after{border-radius:50%}
+.team .dtag{bottom:-10px}
+/* draw: second draw for the deal */
+.ddeal{display:none;margin-top:12px}
+.ddeal.on{display:block}
+.ddeal .dlab{font-size:19px;margin-bottom:6px}
+.drl{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.dch2{display:grid;justify-items:center;gap:3px;padding:8px 3px 6px;border-radius:14px;border:2px solid rgba(255,255,255,.12);background:rgba(255,255,255,.05);transition:transform .12s,border-color .12s,box-shadow .12s}
+.dch2 .pav{--s:44px}
+.dch2 b{font-size:12px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#fff}
+.dch2 em{font-style:normal;font-size:11px;min-height:18px;padding:2px 8px;border-radius:999px}
+.dch2:nth-child(2){margin-inline-end:6px}.dch2:nth-child(3){margin-inline-start:6px}
+.dch2.hl{transform:scale(1.08);border-color:#fff6e0;box-shadow:0 0 18px rgba(255,246,224,.55)}
+.dch2.d{border-color:#ffc94a;box-shadow:0 0 22px rgba(255,201,74,.6);animation:dlin .5s cubic-bezier(.2,1.6,.4,1)}
+.dch2.d em{background:#ffc94a;color:#2a1300}
+.dch2.q{border-color:#4ff0c8;box-shadow:0 0 16px rgba(79,240,200,.45);animation:dlin .5s cubic-bezier(.2,1.6,.4,1)}
+.dch2.q em{background:#4ff0c8;color:#06221b}
+.dkg button[hidden]{display:none}
+.team .pbtn .pav:not(.has)::after{top:-6px;bottom:auto;left:-6px}
