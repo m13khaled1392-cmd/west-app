@@ -1368,7 +1368,7 @@ async function runDraw(){
       try{navigator.vibrate?.(k<2?[60,40,60]:40)}catch(e){}
       await wait(k<2?1200:850);
       if(skipped)break;
-      const tg=slotOf(k);tg.scrollIntoView({block:'nearest'});
+      const tg=slotOf(k);{const r=tg.getBoundingClientRect(),hb=innerHeight-24;if(r.bottom>hb)drawEl.scrollTop+=r.bottom-hb;else if(r.top<0)drawEl.scrollTop+=r.top-12;drawEl.scrollLeft=0}
       const dr=deck.getBoundingClientRect(), tr=tg.getBoundingClientRect();
       const dx=tr.left+tr.width/2-(dr.left+dr.width/2), dy=tr.top+tr.height/2-(dr.top+dr.height/2), sc=Math.max(.3,tr.height/154);
       await run(c.animate([{transform:lift,opacity:1},{transform:`translate(${dx}px,${dy}px) scale(${sc})`,opacity:.3}],{duration:560,easing:'cubic-bezier(.5,0,.3,1)',fill:'forwards'}));
@@ -1378,7 +1378,7 @@ async function runDraw(){
   }
   deck.innerHTML='';cd.textContent='';
   names.forEach((_,k)=>{if(!slotOf(k).classList.contains('got'))put(k)});
-  say('القرعة طلعت!');Sfx.play('win');
+  say('القرعة طلعت!');Sfx.play('win');drawEl.scrollTo({top:0,left:0,behavior:calm?'auto':'smooth'});
   skip.hidden=true;done.hidden=false;
   if(!calm)for(let n=0;n<34;n++){const c=document.createElement('span');c.className='conf';c.textContent='♠♥♣♦'[n%4];
     c.style.cssText=`left:${Math.random()*100}%;color:${['#ffc94a','#ff4d8d','#fff6e0','#4ff0c8'][n%4]};--r:${Math.random()*900-450}deg;animation-duration:${2.2+Math.random()*2}s;animation-delay:${Math.random()*.6}s;font-size:${18+Math.random()*24}px`;

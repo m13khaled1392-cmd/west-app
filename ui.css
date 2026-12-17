@@ -212,3 +212,12 @@ td.dkc{color:var(--gold);font-weight:800;letter-spacing:.02em}
 #splash.ready .spl{display:none}
 #splash.ready .spc::after{content:"أضغط عشان تبدأ";display:inline-block;margin-top:26px;padding:12px 30px;border-radius:999px;background:linear-gradient(90deg,#ffc94a,#ff7a3d,#ff4d8d);color:#1a0b1f;font:700 18px/1.2 "IBM Plex Sans Arabic",sans-serif;box-shadow:0 0 30px rgba(255,122,61,.5);animation:srise .5s both,tapme 1.6s .5s ease-in-out infinite}
 @keyframes tapme{50%{transform:scale(1.07);box-shadow:0 0 50px rgba(255,122,61,.8)}}
+/* draw: no sideways jump, fit on one screen */
+#draw{touch-action:pan-y;overscroll-behavior:contain}
+.dw{overflow-x:clip;padding-top:calc(env(safe-area-inset-top,0px) + 30px);gap:6px}
+.dstat{max-width:100%;overflow:hidden;contain:paint}
+.dstat.pop{animation:dpop .45s cubic-bezier(.2,1.6,.4,1)}
+@keyframes dpop{from{transform:scale(1.35);opacity:0}}
+.dtitle{font-size:clamp(40px,11vw,60px)}
+.dstage{height:200px}
+.dline li{min-height:44px}

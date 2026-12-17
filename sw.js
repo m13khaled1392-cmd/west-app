@@ -1,5 +1,5 @@
 // offline first: answer from the cache at once, and refresh the cache in the background so the next open has the newest copy
-const C='west-v10';
+const C='west-v11';
 const FILES=['./','index.html','manifest.webmanifest','icon-180.png','icon-192.png','icon-512.png','song.mp3','ui.js','ui.css',
  'fonts/IBMPlexSansArabic-400-arabic.woff2','fonts/IBMPlexSansArabic-400-latin.woff2','fonts/IBMPlexSansArabic-600-arabic.woff2','fonts/IBMPlexSansArabic-600-latin.woff2',
  'fonts/IBMPlexSansArabic-700-arabic.woff2','fonts/IBMPlexSansArabic-700-latin.woff2','fonts/Lalezar-400-arabic.woff2','fonts/Lalezar-400-latin.woff2'];
