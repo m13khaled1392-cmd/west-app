@@ -218,6 +218,11 @@ const phs=document.createElement('section');phs.className='hist';phs.dataset.pg=
 phs.innerHTML='<h2>صور اللاعبين</h2><p class="note">أضغط على أي لاعب عشان تضيف صورتو أو تغيّرها. بتقدر تضيفها كمان من صورة اللاعب في كروت اللعب أو في اللستة. الصور محفوظة في الجوال ده، وبتمشي مع النسخة الاحتياطية.</p><div class="phgrid" id="phgrid"></div>';
 const bk=secs[5];
 low.insertBefore(snd,bk||null);low.insertBefore(phs,bk||null);
+// maker's mark: on the splash, faint over every screen, and at the foot of settings
+{const N='Mohammed Khaled',T='صنع بواسطة';
+const sp=$('splash'),sc=sp&&sp.querySelector('.spc');if(sc){const m=document.createElement('div');m.className='mksp';m.innerHTML=T+' <b dir="ltr">'+N+'</b>';sc.appendChild(m)}
+const wm=document.createElement('div');wm.className='mkwm';wm.setAttribute('aria-hidden','true');wm.innerHTML='<div>'+Array.from({length:60},()=>'<span dir="ltr">'+N+'</span>').join('')+'</div>';document.body.appendChild(wm);
+const cr=document.createElement('section');cr.className='hist mkcr';cr.dataset.pg='more';cr.innerHTML='<div class="mkc"><span class="mks">♠♥♣♦</span><p>'+T+'</p><b dir="ltr">'+N+'</b><small>ويست © '+new Date().getFullYear()+'</small></div>';low.appendChild(cr)}
 ['mus','sfx'].forEach(id=>{const b=$(id);if(b)$('setb').appendChild(b)});
 const lb=$('lstb');if(lb)lb.hidden=true;
 function renderGrid(){

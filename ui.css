@@ -304,3 +304,16 @@ td.dkc{color:var(--gold);font-weight:800;letter-spacing:.02em}
 .dch2.q em{background:#4ff0c8;color:#06221b}
 .dkg button[hidden]{display:none}
 .team .pbtn .pav:not(.has)::after{top:-6px;bottom:auto;left:-6px}
+/* maker's mark */
+.mksp{margin-top:22px;font-size:13px;color:rgba(255,246,224,.6);letter-spacing:.02em;animation:mkin 1s .9s both}
+.mksp b{display:block;margin-top:2px;font:600 17px/1.2 "IBM Plex Sans Arabic",sans-serif;letter-spacing:.14em;text-transform:uppercase;background:linear-gradient(90deg,#ffe08a,#ffb02e,#ffe08a);-webkit-background-clip:text;background-clip:text;color:transparent}
+@keyframes mkin{from{opacity:0;transform:translateY(8px)}}
+.mkwm{position:fixed;inset:0;z-index:6;pointer-events:none;overflow:hidden;opacity:.035}
+.mkwm>div{position:absolute;left:-50%;top:-50%;width:200%;height:200%;display:flex;flex-wrap:wrap;align-content:flex-start;gap:70px 90px;padding:40px;transform:rotate(-28deg)}
+.mkwm span{font:700 22px/1 "IBM Plex Sans Arabic",sans-serif;letter-spacing:.12em;text-transform:uppercase;color:#fff;white-space:nowrap}
+.mkcr{text-align:center}
+.mkc{display:grid;justify-items:center;gap:2px;padding:22px 12px 8px}
+.mkc .mks{font-size:16px;letter-spacing:.4em;color:rgba(255,201,74,.55)}
+.mkc p{margin:6px 0 0;font-size:13px;color:var(--mut,#b9b3d8)}
+.mkc b{font:600 20px/1.3 "IBM Plex Sans Arabic",sans-serif;letter-spacing:.14em;text-transform:uppercase;background:linear-gradient(90deg,#ffe08a,#ffb02e,#ff7a3d,#ffb02e,#ffe08a) 0 0/200% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:sheen 4s linear infinite}
+.mkc small{font-size:11px;color:var(--mut,#b9b3d8);opacity:.7}
