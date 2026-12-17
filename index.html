@@ -552,6 +552,7 @@ tr.new{animation:slide2 .7s cubic-bezier(.2,1.3,.4,1)}
 #dskip[hidden],#ddone[hidden]{display:none}
 #sfx .m{display:none}#sfx.off .m{display:inline}#sfx.off .w{display:none}#sfx.off{opacity:.65}
 </style>
+<link rel="stylesheet" href="ui.css">
 </head>
 <body>
 <div id="splash" aria-hidden="true"><div class="spc"><div class="fan"><b>♠</b><b>♥</b><b>♣</b><b>♦</b></div><div class="spt">ويست</div><div class="sps">ورق · شوتات · سيكات</div><div class="spl"><i></i></div></div></div>
@@ -676,6 +677,7 @@ tr.new{animation:slide2 .7s cubic-bezier(.2,1.3,.4,1)}
 <div id="over" role="dialog" aria-modal="true">
   <div class="win">
     <div class="suit"><span>♠</span><span>♥</span><span>♣</span><span>♦</span></div>
+    <div class="wph" id="wph"></div>
     <h3 id="wt"></h3>
     <p id="wd"></p>
     <p id="wn" class="wnext"></p>
@@ -774,6 +776,7 @@ document.addEventListener('click',e=>{
   ui();
 }
 </script>
+<script src="ui.js"></script>
 <script>
 {
 const KEY='cardscore-v1', T=25;
@@ -820,6 +823,7 @@ function renderTeams(){
     return `<article class="team${i?' r':''}${lead===i?' lead':''}${hot?' hot':''}${dng?' danger':''}">${hot?'<div class="alert">قرّبت!</div>':''}${dng?'<div class="alert">في خطر!</div>':''}
       <svg class="crown" viewBox="0 0 46 34" aria-hidden="true"><path d="M3 10l10 9 10-16 10 16 10-9-4 22H7z" fill="#f6b93b" stroke="#191628" stroke-width="2.5" stroke-linejoin="round"/><circle cx="23" cy="24" r="3" fill="#d4472a"/></svg>
       <div class="cor t">${su}</div><div class="cor l">${su}</div>
+      <div class="duo2">${[0,1].map(k=>`<button type="button" class="pbtn" data-pin="p${i}${k}" aria-label="صورة اللاعب">${Ph.av(tm.p[k],'lg')}</button>`).join('')}</div>
       <div class="pl"><input id="p${i}0" value="${esc(tm.p[0])}" placeholder="اسم اللاعب" aria-label="اسم اللاعب"><input id="p${i}1" value="${esc(tm.p[1])}" placeholder="اسم اللاعب" aria-label="اسم اللاعب"></div>
       <div class="total${v<0?' neg':''}" id="tt${i}">${pp[i]}</div>
       <div class="wins">شالوا <b>${S.wins[i]}</b> ${S.wins[i]>=3&&S.wins[i]<=10?'عشرات':'عشرة'}</div>
@@ -893,7 +897,7 @@ function byDay(list){
   return a.every(([,g])=>g[0].x.ts)?a.sort((p,q)=>q[1][0].x.ts-p[1][0].x.ts):a;
 }
 function histItem(x,k,gk){
-  return `<button type="button" class="it hb" data-hd="${gk}" data-no="${k}"><span class="no">${k}</span><span class="wn">${esc(x.names[x.w])}</span><span class="hsc"><bdi dir="ltr">${x.sc[0]}</bdi> : <bdi dir="ltr">${x.sc[1]}</bdi></span></button>`;
+  return `<button type="button" class="it hb" data-hd="${gk}" data-no="${k}"><span class="no">${k}</span>${Ph.duo(Ph.split(x.names[x.w]),'sm')}<span class="wn">${esc(x.names[x.w])}</span><span class="hsc"><bdi dir="ltr">${x.sc[0]}</bdi> : <bdi dir="ltr">${x.sc[1]}</bdi></span></button>`;
 }
 function dayBlock(id,key,g,q,head,body){
   return `<details class="it day" data-k="${id}-${esc(key)}"${q?' open':''}><summary><span class="dy">${esc(dayName(g))}</span><span class="cnt">${head}</span></summary><div class="dt in">${body}</div></details>`;
@@ -1012,7 +1016,7 @@ function openHist(k,no){
   document.getElementById('hdc').innerHTML=`
     <div class="hdday">${esc(dayName([{x}]))}${no?' · العشرة رقم '+no:''}</div>
     <h3 class="hdw">قامت لـ ${esc(x.names[x.w])}</h3>
-    <div class="hdm">${[0,1].map(i=>`<div class="hds${i===x.w?' w':''}"><span>${esc(x.names[i])}</span><b dir="ltr">${x.sc[i]}</b></div>`).join('<div class="hdvs">VS</div>')}</div>
+    <div class="hdm">${[0,1].map(i=>`<div class="hds${i===x.w?' w':''}">${Ph.duo(Ph.split(x.names[i]),'md')}<span>${esc(x.names[i])}</span><b dir="ltr">${x.sc[i]}</b></div>`).join('<div class="hdvs">VS</div>')}</div>
     <div class="hdg">
       <div class="big"><span>العشرة أخدت</span><b>${dur!=null?durTxt(dur):'ما معروف'}</b></div>
       <div><span>عدد الشوتات</span><b>${x.n}</b></div>
@@ -1063,14 +1067,14 @@ function renderSiks(){
   renderHof();
   const list=h.map((x,k)=>({x,k})).filter(e=>!q||has(e.x.names,q)||has(e.x.opp,q));
   const html=byDay(list).map(([key,g])=>dayBlock('sd',key,g,q,`${g.length} ${g.length===1?'سيك':'سيكات'}`,
-    g.slice().reverse().map((e,n)=>`<details class="it" data-k="s${e.x.g}-${e.x.k}-${e.k}"><summary><span class="no">${g.length-n}</span><span class="wn">${esc(e.x.names)}</span></summary>
+    g.slice().reverse().map((e,n)=>`<details class="it" data-k="s${e.x.g}-${e.x.k}-${e.k}"><summary><span class="no">${g.length-n}</span>${Ph.duo(e.x.pl||Ph.split(e.x.names),'sm')}<span class="wn">${esc(e.x.names)}</span></summary>
     <div class="dt">${sikLines(e.x)}${e.x.first?'<div class="ln w"><span>سيك وش، العشرة قامت طوالي</span></div>':''}</div></details>`).join(''))).join('');
   setKeep('siks',html||(q?'<p class="empty">ما في سيك فيهو الاسم ده.</p>':'<p class="empty">لسه ما في زول جاب سيك.</p>'));
 }
 function renderHof(){
   const c={};S.siks.forEach(x=>(c[x.names]=c[x.names]||[]).push(x));
   const l=Object.entries(c).sort((a,b)=>b[1].length-a[1].length), mx=l[0]?.[1].length||1;
-  setKeep('hof',l.length?l.map(([n,v],k)=>`<details class="it${k===0?' top':''}" data-k="${esc(n)}"><summary><span class="no">${k+1}</span><span class="wn">${esc(n)}</span></summary>
+  setKeep('hof',l.length?l.map(([n,v],k)=>`<details class="it${k===0?' top':''}" data-k="${esc(n)}"><summary><span class="no">${k+1}</span>${Ph.duo(Ph.split(n),'sm')}<span class="wn">${esc(n)}</span></summary>
     <div class="dt">
       <div class="ln"><span>عدد السيكات</span><b class="g">${v.length}</b></div>
       <div class="bar"><i style="width:${v.length/mx*100}%"></i></div>
@@ -1081,13 +1085,17 @@ function renderHof(){
     </div></details>`).join(''):'<p class="empty">لسه ما في زول دخل لوحة الشرف. أول سيك بدخّل صاحبو هنا.</p>');
 }
 function render(){renderNext();renderHof();renderTeams();renderInputs(true);renderHist();renderPast();renderSiks();check()}
+// photos and screens (ui.js): redraw where photos show, list the players, and fill the list screen when it opens
+Ph.changed=()=>{renderTeams();renderList();renderPast();renderSiks()};
+Ph.names=()=>{const s=[];S.teams.forEach(t=>s.push(...t.p));(S.queue||[]).forEach(t=>s.push(...t.p));S.siks.forEach(x=>s.push(...(x.pl||[])));S.hist.forEach(x=>x.names.forEach(n=>s.push(...Ph.split(n))));return s};
+Tabs.on('list',()=>{qEdit=null;renderList()});
 
 function check(){
   const r=result(), o=document.getElementById('over');
   if(r&&!S.done){S.done=true;S.wins[r.w]++;S.hist.push({id:uid(),w:r.w,names:[lab(0),lab(1)],sc:[tot(0),tot(1)],n:S.rounds.length,at:stamp(),ts:Date.now(),sik:firstSik()>=0,st:S.gStart||null,r:S.rounds.map(x=>x.slice())});save();renderTeams();renderPast()}
   if(!r&&S.done){S.done=false;S.wins=S.wins;save()}
   if(r&&!document.getElementById('sik').classList.contains('on')&&o.dataset.shown!==String(S.rounds.length)){
-    document.getElementById('wt').textContent='قامت لـ '+lab(r.w);
+    document.getElementById('wt').textContent='قامت لـ '+lab(r.w);document.getElementById('wph').innerHTML=Ph.cards(S.teams[r.w].p);
     document.getElementById('wd').innerHTML=esc(r.why)+'<br>النتيجة: '+[0,1].map(i=>esc(lab(i))+' <bdi dir="ltr" class="sc">'+tot(i)+'</bdi>').join(' · ');
     document.getElementById('wn').innerHTML=qPreview(r.w);
     o.classList.add('on');o.dataset.shown=String(S.rounds.length);Sfx.play('win');
@@ -1293,7 +1301,7 @@ function renderList(){
     const tag=now?(S.qOn?'بلعبو هسي':'بلعبو أول عشرة'):nx?'الجاي':'';
     const lab=now?'♠':String(++n);
     if(qEdit===t.id)return `<li class="qi ed"><span class="no">✎</span><span class="qe"><input id="qe0" value="${esc(t.p[0]||'')}" placeholder="اللاعب الأول" aria-label="اسم اللاعب الأول" autocomplete="off"><input id="qe1" value="${esc(t.p[1]||'')}" placeholder="اللاعب التاني" aria-label="اسم اللاعب التاني" autocomplete="off"></span><span class="ops"><button type="button" class="ok" data-sv="${esc(t.id)}" aria-label="احفظ">✓</button><button type="button" data-cx="1" aria-label="الغي">✕</button></span></li>`;
-    return `<li class="qi${now?' now':''}${nx?' nx':''}${qMix?' mix':''}" style="--sx:${(Math.random()*160-80).toFixed(0)}px;--sr:${(Math.random()*30-15).toFixed(0)}deg;animation-delay:${k*.05}s"><span class="no">${lab}</span><span class="nm">${tag?`<span class="tg">${tag}</span>`:''}${esc(qName(t))}</span>
+    return `<li class="qi${now?' now':''}${nx?' nx':''}${qMix?' mix':''}" style="--sx:${(Math.random()*160-80).toFixed(0)}px;--sr:${(Math.random()*30-15).toFixed(0)}deg;animation-delay:${k*.05}s"><span class="no">${lab}</span>${Ph.duo(t.p,'sm',1)}<span class="nm">${tag?`<span class="tg">${tag}</span>`:''}${esc(qName(t))}</span>
       <span class="ops"><button type="button" class="edb" data-ed="${esc(t.id)}" aria-label="عدّل الفريق">✎</button><button type="button" data-up="${esc(t.id)}" aria-label="طلّعو فوق"${k===0?' disabled':''}>▲</button><button type="button" data-dn="${esc(t.id)}" aria-label="نزّلو تحت"${k===o.length-1?' disabled':''}>▼</button><button type="button" class="del" data-rm="${esc(t.id)}" aria-label="أمسحو من اللستة">✕</button></span></li>`;
   }).join(''):'<li class="empty">اللستة فاضية. ضيف الفرق من فوق.</li>';
   qMix=false;
@@ -1322,8 +1330,8 @@ function qSet(line){
   save();renderList();renderNext();
 }
 const lst=document.getElementById('lst');
-const qOpen=()=>{qEdit=null;renderList();lst.classList.add('on');lst.scrollTop=0;document.body.style.overflow='hidden'};
-const qClose=()=>{lst.classList.remove('on');document.body.style.overflow=''};
+const qOpen=()=>Tabs.go('list');
+const qClose=()=>Tabs.go('play');
 document.getElementById('lstb').addEventListener('click',qOpen);
 document.getElementById('nextln').addEventListener('click',qOpen);
 document.getElementById('qback').addEventListener('click',qClose);
@@ -1369,7 +1377,7 @@ async function runDraw(){
   line.innerHTML=names.slice(2).map((_,k)=>`<li${k===0?' class="nx"':''}><span class="no">${k+1}</span><span class="nm">؟</span></li>`).join('');
   drawEl.querySelectorAll('.conf').forEach(c=>c.remove());
   // last card in the DOM sits on top and is the first one revealed
-  deck.innerHTML=names.map((n,k)=>k).reverse().map((k,j)=>`<div class="dc" style="top:${-j*2}px;bottom:${j*2}px"><div class="in"><div class="bk">♠&#xFE0E;</div><div class="fc"><i>${'♠♥♣♦'[k%4]}&#xFE0E;</i><b>${esc(names[k])}</b></div></div></div>`).join('');
+  deck.innerHTML=names.map((n,k)=>k).reverse().map((k,j)=>`<div class="dc" style="top:${-j*2}px;bottom:${j*2}px"><div class="in"><div class="bk">♠&#xFE0E;</div><div class="fc"><i>${'♠♥♣♦'[k%4]}&#xFE0E;</i>${Ph.duo(a[k].p,'dk')}<b>${esc(names[k])}</b></div></div></div>`).join('');
   skip.hidden=false;done.hidden=true;stat.textContent='';cd.textContent='';
   drawEl.classList.add('on');drawEl.scrollTop=0;
   let skipped=false,skipR;const skipP=new Promise(r=>skipR=r);
@@ -1378,7 +1386,7 @@ async function runDraw(){
   const run=an=>Promise.race([an.finished.catch(()=>{}),skipP]);
   const say=t=>{stat.textContent=t;stat.classList.remove('pop');void stat.offsetWidth;stat.classList.add('pop')};
   const slotOf=k=>k<2?(k?s1:s0):line.children[k-2];
-  const put=k=>{const el=slotOf(k);if(k<2)el.textContent=names[k];else el.querySelector('.nm').innerHTML=esc(names[k])+(k===2?'<small>الجاي</small>':'');el.classList.add('got')};
+  const put=k=>{const el=slotOf(k);if(k<2)el.innerHTML=Ph.duo(a[k].p,'sm')+'<span>'+esc(names[k])+'</span>';else el.querySelector('.nm').innerHTML=Ph.duo(a[k].p,'xs')+esc(names[k])+(k===2?'<small>الجاي</small>':'');el.classList.add('got')};
   if(!calm){
     say('استعدّو...');
     for(const t of ['3','2','1']){cd.textContent=t;cd.classList.remove('go');void cd.offsetWidth;cd.classList.add('go');Sfx.play(t==='1'?'go':'beep');await wait(700);if(skipped)break}
@@ -1437,7 +1445,7 @@ clr.addEventListener('click',()=>{
 document.getElementById('again').addEventListener('click',newGame);
 function showSik(got,inst){
   const o=document.getElementById('sik');
-  document.getElementById('skw').innerHTML='<small>سيييييك من</small>'+esc(got.map(lab).join(' و '));
+  document.getElementById('skw').innerHTML='<div class="wph sk">'+Ph.cards(got.flatMap(i=>S.teams[i].p))+'</div><small>سيييييك من</small>'+esc(got.map(lab).join(' و '));
   document.getElementById('ski').innerHTML=inst?'<div class="inst">سيك وش! العشرة قامت طوالي</div>':'';
   o.querySelectorAll('.fly').forEach(f=>f.remove());
   for(let n=0;n<18;n++){const f=document.createElement('span');f.className='fly';f.textContent='♠♥♣♦'[n%4];
@@ -1457,7 +1465,7 @@ document.getElementById('close').addEventListener('click',()=>document.getElemen
 
 {
   const msg=t=>document.getElementById('bmsg').textContent=t;
-  const dump=()=>JSON.stringify({app:'cardscore',v:1,saved:stamp(),data:S});
+  const dump=()=>JSON.stringify({app:'cardscore',v:1,saved:stamp(),data:S,ph:Ph.all()});
   document.getElementById('bdl').addEventListener('click',async()=>{
     const d=new Date(),n=`ويست-${d.getFullYear()}-${d.getMonth()+1}-${d.getDate()}.json`;
     try{const ok=await saveFile(n,dump());msg(ok?'النسخة اتحفظت. خلّيها في الملفات أو أرسلها لنفسك.':'حفظ الملفات ما شغال هنا. استعمل «انسخ النسخة كنص».')}
@@ -1472,7 +1480,7 @@ document.getElementById('close').addEventListener('click',()=>document.getElemen
       if(!d||!d.teams||!Array.isArray(d.rounds))throw 0;
       d.hist=d.hist||[];d.siks=d.siks||[];d.hist.forEach(addTs);d.siks.forEach(addTs);d.g=d.g||1;d.wins=d.wins||[0,0];
       d.hist.forEach(x=>x.id=x.id||uid());d.siks.forEach(x=>x.id=x.id||uid());
-      S=d;save();document.getElementById('over').dataset.shown=String(S.rounds.length);render();
+      S=d;if(o.ph)Ph.load(o.ph);save();document.getElementById('over').dataset.shown=String(S.rounds.length);render();
       msg('النسخة رجعت: '+S.hist.length+' عشرة و'+S.siks.length+' سيك.');
     }catch(e){msg('النص ده ما نسخة صاحة. اتأكد إنك نسخت النص كلو.')}
   };
