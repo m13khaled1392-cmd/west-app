@@ -578,6 +578,7 @@ tr.new{animation:slide2 .7s cubic-bezier(.2,1.3,.4,1)}
   <div class="row" id="inputs"></div>
   <div class="go">
     <button type="submit" class="gold">سجّل الشوته</button>
+    <button type="button" class="dkt" id="dkt">إتدكت <small>شوته من غير سكور</small></button>
   </div>
   <p class="ferr" id="ferr" aria-live="polite"></p>
 </form>
@@ -745,6 +746,7 @@ window.Sfx=(()=>{
     tension:t=>{drone(t,1.15,.12);crowd(t,1.15,.2);heart(t,.85);heart(t+.55,.9);let x=t+.08,g=.15;for(let i=0;i<13;i++){tak(x,.05+i*.016);x+=g;g*=.85}},
     flip:t=>{dum(t,.95);run([60,64,67,72],t,.012,oud,.28);jingle(t+.02,.15);crowd(t+.02,.9,.26,true);kal(84,t+.06,.15)},
     land:t=>{dum(t,.35);tak(t,.18)},
+    intro:t=>{dum(t,.7);dum(t+.18,.5);run([55,60,64,67,72],t+.05,.07,oud,.3);run([72,76,79,84],t+.45,.1,kal,.2);jingle(t+.45,.15);clap(t+.6,.3);clap(t+.75,.3);dum(t+.9,.8);run([60,67,72],t+.9,.01,oud,.3);crowd(t+.9,1.2,.18,true)},
     win:t=>{run([72,74,76,79,76,79,84],t,.12,kal,.2);run([60,67],t,.48,oud,.3);[0,.24,.48,.6,.72].forEach(d=>clap(t+d,.3));dum(t,.6);dum(t+.48,.6);jingle(t+.84,.15);crowd(t+.7,1.2,.2,true)},
     sik:t=>{dum(t,.8);dum(t+.15,.8);dum(t+.3,.9);whoosh(t,.5,true,.22);run([60,64,67,72],t+.5,.015,oud,.3);run([72,76,79,84,88],t+.5,.07,kal,.2);jingle(t+.5,.18);crowd(t+.5,1.4,.28,true)}
   };
@@ -758,7 +760,7 @@ window.Sfx=(()=>{
 document.addEventListener('click',e=>{
   const b=e.target.closest('button,summary,.fbtn');if(!b||b.disabled)return;
   const id=b.id;
-  if((b.type==='submit'&&b.closest('#form,#qadd'))||['qdraw','dskip','mus','sfx'].includes(id)||b.dataset.sv||b.dataset.d)return;
+  if((b.type==='submit'&&b.closest('#form,#qadd'))||['qdraw','dskip','mus','sfx','dkt'].includes(id)||b.dataset.sv||b.dataset.d)return;
   let n='tap';
   if(b.dataset.d==='1')n='up';
   else if(b.dataset.d==='-1')n='down';
@@ -860,7 +862,7 @@ function renderHist(){
   let a=[0,0];
   const rows=S.rounds.map((r,k)=>{a=[a[0]+r[0],a[1]+r[1]];
     const c=v=>v>0?'p':v<0?'m':'';
-    return `<tr><td>${k+1}</td>${[0,1].map(i=>`<td class="${c(r[i])}"><bdi dir="ltr">${r[i]>0?'+':''}${r[i]}</bdi> <small><bdi dir="ltr">(${a[i]})</bdi></small>${r[i]===SIK?'<span class="sk">سيك</span>':''}</td>`).join('')}<td><button class="x" data-del="${k}" aria-label="أمسح الشوته">أمسح</button></td></tr>`});
+    return `<tr><td>${k+1}</td>${!r[0]&&!r[1]?'<td colspan="2" class="dkc">إتدكت</td>':''}${(!r[0]&&!r[1]?[]:[0,1]).map(i=>`<td class="${c(r[i])}"><bdi dir="ltr">${r[i]>0?'+':''}${r[i]}</bdi> <small><bdi dir="ltr">(${a[i]})</bdi></small>${r[i]===SIK?'<span class="sk">سيك</span>':''}</td>`).join('')}<td><button class="x" data-del="${k}" aria-label="أمسح الشوته">أمسح</button></td></tr>`});
   const grew=lastLen>=0&&S.rounds.length>lastLen;lastLen=S.rounds.length;
   if(grew&&rows.length)rows[rows.length-1]=rows[rows.length-1].replace('<tr>','<tr class="new">');
   document.getElementById('rows').innerHTML=rows.length?rows.reverse().join(''):`<tr><td colspan="4" class="empty">لسه ما في شوتات. سجّل أول شوته من فوق.</td></tr>`;
@@ -915,60 +917,9 @@ async function saveFile(name,data){
   const a=document.createElement('a');a.href=URL.createObjectURL(data instanceof Blob?data:new Blob([data]));a.download=name;document.body.appendChild(a);a.click();a.remove();return true;
 }
 async function nightImage(key){
-  try{await Promise.all(['400 80px Lalezar','700 40px "IBM Plex Sans Arabic"','600 30px "IBM Plex Sans Arabic"'].map(f=>document.fonts.load(f)))}catch(e){}
+  // drawn in ui.js with the players' photos
   const g=S.hist.filter(x=>dayKey(x)===key), sk=S.siks.filter(x=>dayKey(x)===key);
-  const day=dayName(g.map(x=>({x})).concat(sk.map(x=>({x}))));
-  const wins={};g.forEach(x=>x.names.forEach(n=>wins[n]=wins[n]||0));g.forEach(x=>wins[x.names[x.w]]++);
-  const rows=Object.entries(wins).sort((a,b)=>b[1]-a[1]), mx=Math.max(1,...rows.map(r=>r[1]));
-  const kingTie=rows.length>1&&rows[0][1]===rows[1][1];
-  const skShow=sk.slice(-6);
-  const W=1080;
-  let H=420+250+rows.length*130+60+(sk.length?110+skShow.length*86:0)+150;
-  H=Math.max(H,1350);
-  const cv=document.createElement('canvas');cv.width=W;cv.height=H;const c=cv.getContext('2d');
-  c.direction='rtl';
-  const bg=c.createRadialGradient(W/2,0,50,W/2,H*.3,H);bg.addColorStop(0,'#22388a');bg.addColorStop(.45,'#101b4a');bg.addColorStop(1,'#070c22');
-  c.fillStyle=bg;c.fillRect(0,0,W,H);
-  c.fillStyle='rgba(255,255,255,.06)';for(let y=20;y<H;y+=44)for(let x=(y/44%2)*22;x<W;x+=44){c.beginPath();c.arc(x,y,2.5,0,7);c.fill()}
-  const zig=(y,flip)=>{c.fillStyle='#f6b93b';c.fillRect(0,flip?y-8:y,W,30);c.fillStyle='#e2512f';for(let x=0;x<W+40;x+=40){c.beginPath();if(flip){c.moveTo(x,y+22);c.lineTo(x+20,y-8);c.lineTo(x+40,y+22)}else{c.moveTo(x,y);c.lineTo(x+20,y+30);c.lineTo(x+40,y)}c.closePath();c.fill()}};
-  zig(0,false);zig(H-22,true);
-  const T=(str,x,y,font,col,al='center',max=W-140)=>{c.font=font;let f=font;let sz=parseInt(font.match(/(\d+)px/)[1]);while(c.measureText(str).width>max&&sz>16){sz-=2;f=font.replace(/\d+px/,sz+'px');c.font=f}c.fillStyle=col;c.textAlign=al;c.fillText(str,x,y)};
-  const suits='♠♥♣♦';for(let i=0;i<4;i++){c.font='54px serif';c.fillStyle=i%2?'#ff6b4a':'#eef1ff';c.textAlign='center';c.fillText(suits[i],W/2+(i-1.5)*70,108)}
-  T('ويست',W/2,215,'400 120px Lalezar','#f6b93b');
-  T(day,W/2,290,'700 40px "IBM Plex Sans Arabic"','#c9d6ff');
-  T(`${g.length} ${g.length===1?'عشرة':'عشرات'} · ${(n=>n+' '+(n===1?'شوته':'شوتات'))(g.reduce((a,x)=>a+(x.n||0),0))} · ${sk.length} ${sk.length===1?'سيك':'سيكات'}`,W/2,350,'600 30px "IBM Plex Sans Arabic"','#9aa3c7');
-  let y=420;
-  // king card
-  const rr=(x,y,w,h,r)=>{c.beginPath();c.roundRect?c.roundRect(x,y,w,h,r):c.rect(x,y,w,h)};
-  rr(70,y,W-140,210,36);const kg=c.createLinearGradient(0,y,0,y+210);kg.addColorStop(0,'#2a3570');kg.addColorStop(1,'#151d40');c.fillStyle=kg;c.fill();c.lineWidth=6;c.strokeStyle='#f6b93b';c.stroke();
-  // crown
-  c.save();c.translate(W/2,y-6);c.beginPath();c.moveTo(-60,20);c.lineTo(-40,-30);c.lineTo(-20,5);c.lineTo(0,-45);c.lineTo(20,5);c.lineTo(40,-30);c.lineTo(60,20);c.closePath();c.fillStyle='#f6b93b';c.fill();c.lineWidth=5;c.strokeStyle='#191628';c.stroke();c.restore();
-  if(!rows.length){T('ما في عشرة قامت الليلة دي',W/2,y+125,'400 60px Lalezar','#eef1ff')}
-  else if(kingTie){T('الليلة انتهت تعادل',W/2,y+95,'600 32px "IBM Plex Sans Arabic"','#f6b93b');T(rows.filter(r=>r[1]===rows[0][1]).map(r=>r[0]).join(' · '),W/2,y+160,'400 58px Lalezar','#eef1ff')}
-  else{T('ملوك الليلة',W/2,y+80,'600 32px "IBM Plex Sans Arabic"','#f6b93b');T(rows[0][0],W/2,y+160,'400 78px Lalezar','#eef1ff')}
-  y+=270;
-  // rows
-  rows.forEach(([n,v],k)=>{
-    T(n,W-90,y+40,'700 40px "IBM Plex Sans Arabic"','#eef1ff','right',W-380);
-    T(`${v} ${v===1?'عشرة':'عشرات'}`,90,y+40,'400 46px Lalezar',k===0&&!kingTie?'#f6b93b':'#8fb0ff','left',260);
-    rr(90,y+64,W-180,22,11);c.fillStyle='rgba(255,255,255,.08)';c.fill();
-    const bw=(W-180)*v/mx;if(bw>0){const bgd=c.createLinearGradient(W-90-bw,0,W-90,0);bgd.addColorStop(0,'#e2512f');bgd.addColorStop(1,'#f6b93b');rr(W-90-bw,y+64,bw,22,11);c.fillStyle=bgd;c.fill()}
-    y+=130;
-  });
-  y+=20;
-  if(sk.length){
-    T('سيكات الليلة',W-90,y+50,'400 56px Lalezar','#ff6b4a','right');y+=90;
-    skShow.forEach(x=>{
-      rr(90,y,W-180,70,20);c.fillStyle='rgba(226,81,47,.16)';c.fill();
-      T(`سيييك من ${x.names}${x.opp?' على '+x.opp:''}`,W-120,y+46,'700 32px "IBM Plex Sans Arabic"','#ffe2d8','right',x.first?W-460:W-260);
-      if(x.first){rr(110,y+14,220,42,21);c.fillStyle='#f6b93b';c.fill();T('سيك وش',220,y+45,'700 26px "IBM Plex Sans Arabic"','#191628')}
-      y+=86;
-    });
-    if(sk.length>skShow.length){T(`و${sk.length-skShow.length} سيكات تانية`,W/2,y+20,'600 26px "IBM Plex Sans Arabic"','#9aa3c7');y+=30}
-    y+=20;
-  }
-  T('اتسجّلت بـ ويست',W/2,H-60,'600 26px "IBM Plex Sans Arabic"','#6f78a0');
-  return cv;
+  return Ph.night({g,sk,day:dayName(g.map(x=>({x})).concat(sk.map(x=>({x}))))});
 }
 let shotKey='', shotBlob=null;
 async function openShot(key){
@@ -1013,7 +964,7 @@ function openHist(k,no){
   let rows='';
   if(x.r&&x.r.length){let a=[0,0];
     rows='<table class="hdt"><thead><tr><th>#</th><th>'+esc(x.names[0])+'</th><th>'+esc(x.names[1])+'</th></tr></thead><tbody>'+x.r.map((r,j)=>{a=[a[0]+r[0],a[1]+r[1]];
-      return `<tr style="--d:${Math.min(j*.04,.8)+.45}s"><td>${j+1}</td>${[0,1].map(i=>`<td class="${r[i]>0?'p':r[i]<0?'m':''}"><bdi dir="ltr">${r[i]>0?'+':''}${r[i]}</bdi> <small><bdi dir="ltr">(${a[i]})</bdi></small>${r[i]===SIK?'<span class="sk">سيك</span>':''}</td>`).join('')}</tr>`}).join('')+'</tbody></table>'}
+      return `<tr style="--d:${Math.min(j*.04,.8)+.45}s"><td>${j+1}</td>${!r[0]&&!r[1]?'<td colspan="2" class="dkc">إتدكت</td>':''}${(!r[0]&&!r[1]?[]:[0,1]).map(i=>`<td class="${r[i]>0?'p':r[i]<0?'m':''}"><bdi dir="ltr">${r[i]>0?'+':''}${r[i]}</bdi> <small><bdi dir="ltr">(${a[i]})</bdi></small>${r[i]===SIK?'<span class="sk">سيك</span>':''}</td>`).join('')}</tr>`}).join('')+'</tbody></table>'}
   document.getElementById('hdc').innerHTML=`
     <div class="hdday">${esc(dayName([{x}]))}${no?' · العشرة رقم '+no:''}</div>
     <h3 class="hdw">قامت لـ ${esc(x.names[x.w])}</h3>
@@ -1177,6 +1128,14 @@ document.getElementById('form').addEventListener('submit',e=>{
 document.getElementById('rows').addEventListener('click',e=>{const b=e.target.closest('[data-del]');if(b)removeRound(+b.dataset.del)});
 document.getElementById('undo').addEventListener('click',()=>{if(S.rounds.length)removeRound(S.rounds.length-1)});
 document.getElementById('newg').addEventListener('click',newGame);
+// a shot that was dealt but not played: counts as a shot with no score
+document.getElementById('dkt').addEventListener('click',()=>{
+  if(S.done){newGame()}
+  if(!S.rounds.length)S.gStart=Date.now();
+  S.rounds.push([0,0]);document.getElementById('ferr').textContent='';
+  save();renderInputs(false);renderTeams();renderHist();renderSiks();
+  Sfx.play('deal');Ph.stamp('إتدكت');check();
+});
 // ---- calm background music, made live in the browser: oud-like plucks on a Sudanese-style pentatonic scale over a soft 6/8 daluka beat
 const Music=(()=>{
   let ac=null,out=null,timer=null,next=0,step=0,phrase=[],on=false;
@@ -1594,7 +1553,7 @@ new MutationObserver(()=>{if(!document.querySelector('#rows tr.new'))return;cons
 <script>(()=>{const s=document.getElementById('splash');if(!s)return;const hide=()=>{s.classList.add('out');setTimeout(()=>s.remove(),800)};
 let seen=false;try{seen=sessionStorage.getItem('west-sp')==='1';sessionStorage.setItem('west-sp','1')}catch(e){}
 if(seen||matchMedia('(prefers-reduced-motion: reduce)').matches){s.remove();return}
-s.addEventListener('click',hide);setTimeout(hide,2600)})();</script>
+s.addEventListener('click',()=>{window.Sfx?.play('intro');hide()});setTimeout(()=>s.classList.add('ready'),1700)})();</script>
 <script>if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});</script>
 </body>
 </html>

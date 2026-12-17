@@ -190,3 +190,25 @@ body.modal #tabs{opacity:0;pointer-events:none}
 .team{grid-template-columns:minmax(0,1.35fr) minmax(0,1fr)}
 .team .pl,.team .pl input{min-width:0;width:100%}
 .team .pav.lg{--s:min(96px,23vw)}
+/* "قرّبت" / "في خطر" sit on the top edge so VS never covers them */
+.team .alert{top:-15px;bottom:auto;left:22px;transform:none;z-index:4}
+/* draw: paint only the draw */
+body.drawing #tabs,body.drawing #lst,body.drawing .hero,body.drawing .low,body.drawing footer,body.drawing .zig,body.drawing .fx{visibility:hidden}
+#draw{-webkit-transform:translateZ(0);transform:translateZ(0)}
+#draw .dbg{width:170vmax;height:170vmax;margin:-85vmax 0 0 -85vmax}
+.dc{will-change:auto}
+/* a shot with no score */
+.go{flex-wrap:wrap}
+.dkt{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:50px;padding:0 20px;border-radius:16px;background:rgba(255,255,255,.07);color:var(--txt);border:1.5px dashed rgba(255,201,74,.55);font-weight:800}
+.dkt small{font-weight:600;color:var(--mut);font-size:13px}
+.dkt:active{transform:scale(.95)}
+td.dkc{color:var(--gold);font-weight:800;letter-spacing:.02em}
+#rows tr:has(.dkc){background:rgba(255,201,74,.06)}
+.teams{position:relative}
+.fdk{position:absolute;left:50%;top:50%;z-index:6;pointer-events:none;padding:10px 30px 4px;border-radius:18px;background:linear-gradient(135deg,#fff6e0,#ffc94a);color:#1a0b1f;font:400 clamp(40px,11vw,60px)/1.2 Lalezar,sans-serif;box-shadow:0 0 0 4px #1a0b1f,0 0 0 7px #ffc94a,0 20px 50px rgba(0,0,0,.6);animation:fdk 1.6s cubic-bezier(.2,1.4,.4,1) forwards}
+@keyframes fdk{0%{transform:translate(-50%,-50%) scale(2.6) rotate(-14deg);opacity:0}18%{transform:translate(-50%,-50%) scale(1) rotate(-6deg);opacity:1}80%{transform:translate(-50%,-50%) scale(1) rotate(-6deg);opacity:1}100%{transform:translate(-50%,-60%) scale(.9) rotate(-6deg);opacity:0}}
+/* start screen waits for a tap so it can play its sound */
+#splash{cursor:pointer}
+#splash.ready .spl{display:none}
+#splash.ready .spc::after{content:"أضغط عشان تبدأ";display:inline-block;margin-top:26px;padding:12px 30px;border-radius:999px;background:linear-gradient(90deg,#ffc94a,#ff7a3d,#ff4d8d);color:#1a0b1f;font:700 18px/1.2 "IBM Plex Sans Arabic",sans-serif;box-shadow:0 0 30px rgba(255,122,61,.5);animation:srise .5s both,tapme 1.6s .5s ease-in-out infinite}
+@keyframes tapme{50%{transform:scale(1.07);box-shadow:0 0 50px rgba(255,122,61,.8)}}
