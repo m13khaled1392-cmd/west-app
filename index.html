@@ -897,7 +897,8 @@ function byDay(list){
   return a.every(([,g])=>g[0].x.ts)?a.sort((p,q)=>q[1][0].x.ts-p[1][0].x.ts):a;
 }
 function histItem(x,k,gk){
-  return `<button type="button" class="it hb" data-hd="${gk}" data-no="${k}"><span class="no">${k}</span>${Ph.duo(Ph.split(x.names[x.w]),'sm')}<span class="wn">${esc(x.names[x.w])}</span><span class="hsc"><bdi dir="ltr">${x.sc[0]}</bdi> : <bdi dir="ltr">${x.sc[1]}</bdi></span></button>`;
+  const w=x.w,l=1-x.w;
+  return `<button type="button" class="it hb" data-hd="${gk}" data-no="${k}"><span class="no">${k}</span>${Ph.duo(Ph.split(x.names[w]),'hc')}<span class="hl">قامت لـ</span><span class="wn">${esc(x.names[w])}</span><span class="hsc"><bdi dir="ltr">${x.sc[w]}</bdi> : <bdi dir="ltr">${x.sc[l]}</bdi></span><span class="hvs">على ${esc(x.names[l])}</span><span class="htm">${esc(timeOf(x)||'')}</span></button>`;
 }
 function dayBlock(id,key,g,q,head,body){
   return `<details class="it day" data-k="${id}-${esc(key)}"${q?' open':''}><summary><span class="dy">${esc(dayName(g))}</span><span class="cnt">${head}</span></summary><div class="dt in">${body}</div></details>`;
@@ -1038,7 +1039,7 @@ function renderPast(){
   const html=byDay(list).map(([key,g])=>{
     const c={};g.forEach(e=>{const n=e.x.names[e.x.w];c[n]=(c[n]||0)+1});
     const tally=Object.entries(c).sort((a,b)=>b[1]-a[1]).map(([n,v])=>`<div class="ln mu"><span>قامت لـ ${esc(n)}</span><b>${v}</b></div>`).join('');
-    return dayBlock('pd',key,g,q,`${g.length} ${g.length===1?'عشرة':g.length<11?'عشرات':'عشرة'}`,`<button class="dshot" data-shot="${esc(key)}">صوّر الليلة دي</button>`+tally+'<div class="sub">العشرات</div>'+g.slice().reverse().map((e,n)=>histItem(e.x,g.length-n,e.k)).join(''));
+    return dayBlock('pd',key,g,q,`${g.length} ${g.length===1?'عشرة':g.length<11?'عشرات':'عشرة'}`,`<button class="dshot" data-shot="${esc(key)}">صوّر الليلة دي</button>`+tally+'<div class="sub">العشرات</div>'+(g.length>1?'<div class="hswipe">اسحب بالعرض عشان تشوف كل العشرات</div>':'')+'<div class="hrow">'+g.slice().reverse().map((e,n)=>histItem(e.x,g.length-n,e.k)).join('')+'</div>');
   }).join('');
   setKeep('past',html||(q?'<p class="empty">ما في عشرة فيها الاسم ده.</p>':'<p class="empty">لسه ما في عشرة انتهت.</p>'));
   renderQ();

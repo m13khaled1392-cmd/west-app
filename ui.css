@@ -143,3 +143,50 @@ body.modal #tabs{opacity:0;pointer-events:none}
 .dc .fc .pduo{margin:0}
 .slot{min-height:96px}
 .wph.sk .pcard{--w:min(112px,28vw)}
+/* ---------- score cards: one wide row per team, big photos on the side */
+.teams{grid-template-columns:minmax(0,1fr);gap:0;max-width:680px;margin-inline:auto}
+.teams .vs{justify-self:center;margin:-18px 0;z-index:3;width:56px;font-size:24px}
+.team{display:grid;grid-template-columns:auto minmax(0,1fr) auto;grid-template-areas:"duo pl total" "duo wins total" "meter meter meter" "ends ends ends";column-gap:14px;align-items:center;padding:24px 16px 16px;text-align:start}
+.team .duo2{grid-area:duo;margin:0;gap:0}
+.team .pl{grid-area:pl;padding:0;align-self:end;gap:4px}
+.team .pl input{text-align:start;font-size:19px;padding:4px 6px}
+.team .wins{grid-area:wins;text-align:start;align-self:start;margin-top:4px}
+.team .total{grid-area:total;margin:0;font-size:clamp(68px,20vw,104px);min-width:1.3em;text-align:center}
+.team .meter{grid-area:meter;margin-top:16px}
+.team .ends{grid-area:ends}
+.team .cor.t{display:none}
+.team .pav.lg{--s:min(100px,24vw)}
+.team .duo2 .pbtn+.pbtn{margin-inline-start:-16px}
+.team .duo2 .pbtn:nth-child(2){transform:translateY(10px)}
+.team .duo2 .pbtn:nth-child(2):hover{transform:translateY(7px) scale(1.04)}
+.team .duo2 .pbtn:nth-child(1){position:relative;z-index:1}
+@media(max-width:380px){.team{column-gap:10px;padding-inline:12px}.team .pl input{font-size:16px}}
+/* ---------- the games of a day: big cards that scroll sideways */
+.dt>*{min-width:0}
+.hrow{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch;padding:10px 4px 18px;margin:0 -4px;scrollbar-width:none}
+.hrow::-webkit-scrollbar{display:none}
+.hrow .it.hb{position:relative;flex:0 0 auto;width:min(210px,58vw);scroll-snap-align:start;display:grid;justify-items:center;align-content:start;gap:4px;padding:18px 12px 16px;min-height:0;text-align:center;border-radius:24px;overflow:hidden;background:linear-gradient(165deg,#30217a,#130f34);box-shadow:inset 0 0 0 1px rgba(255,201,74,.35),0 14px 28px rgba(0,0,0,.45)}
+.hrow .it.hb::after{content:"";position:absolute;inset:0;width:auto;height:auto;border:0;transform:none;background:radial-gradient(160px circle at 50% 0,rgba(255,201,74,.22),transparent 70%);pointer-events:none}
+.hrow .hb .no{position:absolute;top:10px;right:10px;min-width:30px;height:30px;font-size:17px}
+.pav.hc,.pduo.hc{--s:min(84px,23vw)}
+.hrow .hb .pduo{margin:6px 0 4px}
+.hrow .hb .hl{font-size:12px;font-weight:700;color:var(--mut)}
+.hrow .hb .wn{flex:none;font:400 21px/1.25 Lalezar,sans-serif;color:var(--gold);max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hrow .hb .hsc{font:400 30px/1.1 Lalezar,sans-serif;color:#fff;margin-top:2px}
+.hrow .hb .hvs{font-size:13px;font-weight:600;color:var(--mut);max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hrow .hb .htm{font-size:12px;color:var(--mut);opacity:.8}
+.hrow .hb:active{transform:scale(.96)}
+.hrow .hb:nth-child(1){animation:hcard .55s .05s cubic-bezier(.2,1.3,.4,1) both}
+.hrow .hb:nth-child(2){animation:hcard .55s .12s cubic-bezier(.2,1.3,.4,1) both}
+.hrow .hb:nth-child(n+3){animation:hcard .55s .19s cubic-bezier(.2,1.3,.4,1) both}
+@keyframes hcard{from{transform:translateX(-40px) rotate(-3deg);opacity:0}}
+.hswipe{font-size:12px;color:var(--mut);font-weight:600;margin-top:-6px}
+.team{grid-template-columns:auto minmax(0,1fr);grid-template-areas:"duo total" "pl wins" "meter meter" "ends ends";row-gap:6px}
+.team .duo2{justify-content:center}
+.team .pl{align-self:start}
+.team .pl input{text-align:center}
+.team .wins{text-align:center;align-self:center;margin:0}
+.team .total{justify-self:center}
+.team{grid-template-columns:minmax(0,1.35fr) minmax(0,1fr)}
+.team .pl,.team .pl input{min-width:0;width:100%}
+.team .pav.lg{--s:min(96px,23vw)}
