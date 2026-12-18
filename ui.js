@@ -303,7 +303,8 @@ const tl=k=>k.split('|').join(' و ');
 const tp=k=>k.split('|');
 const sikPl=x=>(x.pl&&x.pl.length?x.pl:Ph.split(x.names)).map(norm);
 const pct=(a,b)=>b?Math.round(a*100/b):0;
-const dur=ms=>{const m=Math.max(1,Math.round(ms/60000)),h=Math.floor(m/60),r=m%60;return h?`${h} ${h===1?'ساعة':h===2?'ساعتين':'ساعات'}${r?` و ${r} دقيقة`:''}`:`${m} دقيقة`};
+const mm=v=>v===1?'دقيقة':v===2?'دقيقتين':v<=10?v+' دقايق':v+' دقيقة';
+const dur=ms=>{const m=Math.max(1,Math.round(ms/60000)),h=Math.floor(m/60),r=m%60;return h?`${h===1?'ساعة':h===2?'ساعتين':h+' ساعات'}${r?` و ${mm(r)}`:''}`:mm(m)};
 const dayOf=ts=>new Date(ts).toLocaleDateString('ar',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
 const dshort=ts=>new Date(ts).toLocaleDateString('ar',{day:'numeric',month:'short',year:'numeric'});
 const tm=ts=>new Date(ts).toLocaleTimeString('ar',{hour:'numeric',minute:'2-digit'});
@@ -495,18 +496,18 @@ mo.addEventListener('click',e=>{if(e.target.closest('#mop')){mOff--;renderMo()}e
 
 // sub-tabs inside the record screen: the games, head-to-head, the month
 const seg=document.createElement('section');seg.className='hist hseg';seg.dataset.pg='hist';
-seg.innerHTML='<div class="sgw" role="tablist"><i class="sgi"></i><button type="button" role="tab" data-hv="log">العشرات</button><button type="button" role="tab" data-hv="vs">المواجهات</button><button type="button" role="tab" data-hv="mo">لوحة الشهر</button></div>';
+seg.innerHTML='<div class="sgw" role="tablist"><i class="sgi"></i><button type="button" role="tab" data-hv="log">العشرات</button><button type="button" role="tab" data-hv="vs">المواجهات</button><button type="button" role="tab" data-hv="mo">لوحة الشهر</button><button type="button" role="tab" data-hv="rec">الأرقام</button></div>';
 {const hs=[...document.querySelectorAll('.low section.hist[data-pg="hist"]')];hs.forEach(s=>s.dataset.hv='log');
  const first=hs[0];first.parentNode.insertBefore(seg,first);first.parentNode.insertBefore(vs,first);first.parentNode.insertBefore(mo,first)}
 let hv='log';try{hv=sessionStorage.getItem('west-hv')||'log'}catch(e){}
 const setHv=(k,anim)=>{hv=k;document.body.dataset.hv=k;const bs=[...seg.querySelectorAll('button')];const i=bs.findIndex(b=>b.dataset.hv===k);bs.forEach((b,j)=>b.setAttribute('aria-selected',j===i));seg.querySelector('.sgi').style.setProperty('--i',i);
-  if(k==='vs')renderVs();if(k==='mo')renderMo();try{sessionStorage.setItem('west-hv',k)}catch(e){}
+  if(k==='vs')renderVs();if(k==='mo')renderMo();if(k==='rec')Ph.renderRec?.();try{sessionStorage.setItem('west-hv',k)}catch(e){}
   if(anim){document.body.classList.remove('hvsw');void document.body.offsetWidth;document.body.classList.add('hvsw')}};
 seg.addEventListener('click',e=>{const b=e.target.closest('[data-hv]');if(b&&b.dataset.hv!==hv){setHv(b.dataset.hv,true);window.Sfx?.play('tap')}});
 setHv(hv);
 Tabs.on('hist',()=>setHv(hv));
 // the head title follows the sub-tab
-{const H={log:null,vs:['المواجهات','كل فريقين مع بعض: منو غالب منو، والسيكات، وآخر مرة اتقابلو.'],mo:['لوحة الشهر','ترتيب اللاعبين بالعشرات الفازو بيها الشهر ده. بتبدا من الصفر كل شهر.']};
+{const H={log:null,vs:['المواجهات','كل فريقين مع بعض: منو غالب منو، والسيكات، وآخر مرة اتقابلو.'],mo:['لوحة الشهر','ترتيب اللاعبين بالعشرات الفازو بيها الشهر ده. بتبدا من الصفر كل شهر.'],rec:['الأرقام القياسية','أسرع عشرة، أكبر فرق، أطول سلسلة فوز... أضغط على أي رقم عشان تشوف العشرة.']};
  const tt=()=>{if(Tabs.cur!=='hist')return;const v=H[hv];if(v){$('ptt').textContent=v[0];$('pts').textContent=v[1]}};
  Tabs.on('hist',()=>setTimeout(tt,0));seg.addEventListener('click',()=>setTimeout(()=>{if(hv==='log'){Tabs.go('hist',true)}else tt()},0))}
 
@@ -543,4 +544,123 @@ async function gamePic(x,no){
   foot();
   Ph.shotCv?.(K.cv,'عشرة-'+no);
 }
+})();
+
+// ---------- records, the night summary and the game chart
+(()=>{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const norm=n=>String(n||'').trim().replace(/\s+/g,' ');
+const ST=()=>{const s=Ph.state?.()||{};return{hist:s.hist||[],siks:s.siks||[],s}};
+const real=n=>n&&!/^لاعب \d+$/.test(n);
+const tk=a=>a.map(norm).filter(Boolean).sort((x,y)=>x.localeCompare(y,'ar')).join('|');
+const mm=v=>v===1?'دقيقة':v===2?'دقيقتين':v<=10?v+' دقايق':v+' دقيقة';
+const dur=ms=>{const m=Math.max(1,Math.round(ms/60000)),h=Math.floor(m/60),r=m%60;return h?`${h===1?'ساعة':h===2?'ساعتين':h+' ساعات'}${r?` و ${mm(r)}`:''}`:mm(m)};
+const dshort=ts=>new Date(ts).toLocaleDateString('ar',{day:'numeric',month:'short',year:'numeric'});
+const gdur=x=>x.st&&x.ts&&x.ts>x.st&&x.ts-x.st<864e5?x.ts-x.st:0;
+// a night runs past midnight: count a game before 6am with the day before
+const nightOf=ts=>new Date(ts-6*36e5).toDateString();
+const nightName=ts=>new Date(ts-6*36e5).toLocaleDateString('ar',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
+const plural=(n,a,b)=>`${n} ${n===1||n>10?a:b}`;
+// how far behind the winner fell before coming back
+const comeback=x=>{if(!x.r||!x.r.length)return 0;let a=[0,0],m=0;x.r.forEach(r=>{a=[a[0]+r[0],a[1]+r[1]];m=Math.max(m,a[1-x.w]-a[x.w])});return m};
+
+// ======== 1. records
+function recs(hist,siks){
+  const R=[];const best=(id,ic,t,pick,val,fmt,ok=()=>true)=>{let b=null;hist.forEach((x,k)=>{if(!x.names||!ok(x))return;const v=val(x);if(v==null)return;if(!b||(pick==='min'?v<b.v:v>b.v))b={v,x,k}});
+    if(b)R.push({id,ic,t,v:b.v,txt:fmt(b.v,b.x),who:b.x.names[b.x.w],x:b.x,k:b.k})};
+  best('fast','⚡','أسرع عشرة','min',x=>{const d=gdur(x);return d>=60000?d:null},v=>dur(v));
+  best('long','🐢','أطول عشرة','max',x=>gdur(x)||null,v=>dur(v));
+  best('shots','🎯','أقل شوتات لعشرة','min',x=>x.n>0?x.n:null,v=>plural(v,'شوته','شوتات'));
+  best('margin','💥','أكبر فرق نتيجة','max',x=>x.sc?x.sc[x.w]-x.sc[1-x.w]:null,(v,x)=>`${x.sc[x.w]} : ${x.sc[1-x.w]}`);
+  best('back','🔄','أكبر رجعة','max',x=>{const c=comeback(x);return c>0?c:null},v=>`كانو متأخرين بفرق ${v}`);
+  // longest run of games one team won one after the other
+  {let run=0,prev='',b=null;hist.forEach((x,k)=>{if(!x.names)return;const w=tk(Ph.split(x.names[x.w]));run=w===prev?run+1:1;prev=w;if(run>1&&(!b||run>b.v))b={v:run,x,k}});
+   if(b)R.push({id:'streak',ic:'🔥',t:'أطول سلسلة فوز',v:b.v,txt:`${b.v} عشرات ورا بعض`,who:b.x.names[b.x.w],x:b.x,k:b.k})}
+  // nights
+  const byN=(list,f)=>{const m={};list.forEach((x,k)=>{if(!x.ts)return;const n=nightOf(x.ts);(m[n]=m[n]||[]).push(k)});let b=null;for(const n in m)if(m[n].length>1&&(!b||m[n].length>b.length))b=m[n];return b};
+  {const b=byN(hist);if(b){const x=hist[b[b.length-1]];R.push({id:'ngames',ic:'🌙',t:'أكتر عشرات في ليلة',v:b.length,txt:plural(b.length,'عشرة','عشرات'),who:'',day:nightName(x.ts),x,k:b[b.length-1]})}}
+  {const b=byN(siks);if(b){const x=siks[b[b.length-1]];R.push({id:'nsiks',ic:'🃏',t:'أكتر سيكات في ليلة',v:b.length,txt:plural(b.length,'سيك','سيكات'),who:'',day:nightName(x.ts),x:null,k:-1})}}
+  return R;
+}
+const rec=document.createElement('section');rec.className='hist recx';rec.dataset.pg='hist';rec.dataset.hv='rec';
+rec.innerHTML='<div id="recc"></div>';
+{const mo=document.querySelector('.mox');mo.parentNode.insertBefore(rec,mo.nextSibling)}
+function renderRec(){
+  const {hist,siks}=ST(),R=recs(hist,siks);
+  if(!R.length){$('recc').innerHTML='<p class="empty">لما تلعبو عشرات بتطلع هنا الأرقام القياسية: أسرع عشرة، أكبر فرق، أطول سلسلة فوز...</p>';return}
+  $('recc').innerHTML='<div class="rgrid">'+R.map((r,i)=>`<button type="button" class="rcard r-${r.id}" style="--n:${i}"${r.k>=0?` data-oh="${r.k}"`:''}>
+    <span class="ric">${r.ic}</span><small>${r.t}</small><b class="rval">${esc(r.txt)}</b>
+    ${r.who?`<span class="rwho">${Ph.duo(Ph.split(r.who),'xs')}<em>${esc(r.who)}</em></span>`:''}
+    <span class="rdt">${esc(r.day||(r.x&&r.x.ts?dshort(r.x.ts):''))}</span></button>`).join('')+'</div>';
+}
+rec.addEventListener('click',e=>{const b=e.target.closest('[data-oh]');if(b)Ph.openHist?.(+b.dataset.oh,+b.dataset.oh+1)});
+Ph.renderRec=renderRec;
+// a new record on the win screen
+const ov=$('over'),wrec=document.createElement('div');wrec.className='wrec';wrec.hidden=true;
+if(ov){const w=$('wshot')||ov.querySelector('.tools');w.parentNode.insertBefore(wrec,w)}
+const newRecs=()=>{const {hist,siks}=ST();if(hist.length<2)return[];const last=hist.length-1;
+  const before=recs(hist.slice(0,-1),siks),after=recs(hist,siks);
+  return after.filter(r=>{if(r.k!==last||r.id==='nsiks'||r.id==='ngames')return false;const o=before.find(b=>b.id===r.id);return o&&o.v!==r.v})};
+let seen=-1;
+if(ov)new MutationObserver(()=>{if(!ov.classList.contains('on'))return;const n=ST().hist.length;if(n===seen)return;seen=n;
+  const R=newRecs();wrec.hidden=!R.length;
+  wrec.innerHTML=R.map(r=>`<div><span>${r.ic}</span><b>رقم قياسي جديد!</b><small>${r.t}: ${esc(r.txt)}</small></div>`).join('')}).observe(ov,{attributes:true,attributeFilter:['class']});
+
+// ======== 2. the night summary
+const nightGames=()=>{const {hist}=ST();const L=[];for(let k=hist.length-1;k>=0;k--){const x=hist[k];if(!x.ts)break;if(L.length&&hist[L[0]].ts-x.ts>5*36e5)break;L.unshift(k)}
+  if(L.length&&Date.now()-hist[L[L.length-1]].ts>18*36e5)return[];return L};
+const ns=document.createElement('div');ns.id='ngs';ns.setAttribute('role','dialog');ns.setAttribute('aria-modal','true');ns.setAttribute('aria-label','ملخص الليلة');
+ns.innerHTML='<div class="ngbox"><button type="button" class="hdx" id="ngx" aria-label="اقفل">✕</button><div id="ngc"></div></div>';
+document.body.appendChild(ns);
+const nb=document.createElement('button');nb.type='button';nb.className='ngbtn';nb.id='ngbtn';nb.hidden=true;nb.innerHTML='<span>🌙</span>ملخص الليلة';
+{const ck=$('gclk');if(ck)ck.parentNode.insertBefore(nb,ck.nextSibling)}
+const syncNb=()=>{nb.hidden=!nightGames().length};
+syncNb();setTimeout(syncNb,400);setInterval(syncNb,5000);Tabs.on('play',syncNb);
+function openNight(){
+  const {hist,siks}=ST(),K=nightGames();if(!K.length)return;
+  const G=K.map(k=>hist[k]),t0=G[0].ts,nk=nightOf(G[G.length-1].ts);
+  const sk=siks.filter(x=>x.ts&&x.ts>=(G[0].st||t0)-36e5&&x.ts<=G[G.length-1].ts+36e5);
+  const P={},T={};
+  G.forEach(x=>{[0,1].forEach(i=>{const p=Ph.split(x.names[i]);p.forEach(n=>{if(!real(n))return;const o=P[n]=P[n]||{g:0,w:0};o.g++;if(x.w===i)o.w++});
+    const t=tk(p),o=T[t]=T[t]||{g:0,w:0};o.g++;if(x.w===i)o.w++})});
+  const rank=o=>Object.entries(o).sort((a,b)=>b[1].w-a[1].w||(b[1].w/b[1].g)-(a[1].w/a[1].g)||b[1].g-a[1].g);
+  const pr=rank(P),tr=rank(T),star=pr[0],team=tr[0];
+  const time=G.reduce((a,x)=>a+gdur(x),0),shots=G.reduce((a,x)=>a+(x.n||0),0);
+  const timed=G.map((x,i)=>({x,k:K[i],d:gdur(x)})).filter(e=>e.d>=60000);
+  const fast=timed.length>1?timed.reduce((a,b)=>b.d<a.d?b:a):null,long=timed.length>1?timed.reduce((a,b)=>b.d>a.d?b:a):null;
+  // records set tonight
+  const R=recs(hist,siks).filter(r=>K.includes(r.k));
+  const chip=(v,l)=>`<div><b>${v}</b><small>${l}</small></div>`;
+  $('ngc').innerHTML=`<div class="ngtop"><span class="ngm">🌙</span><h3>ملخص الليلة</h3><p>${esc(nightName(G[G.length-1].ts))}</p></div>
+  <div class="ngch">${chip(G.length,G.length===1?'عشرة':'عشرات')}${chip(shots,'شوته')}${chip(sk.length,'سيكات')}${time?chip(dur(time),'زمن اللعب'):''}</div>
+  ${star&&star[1].w?`<div class="ngstar"><small>نجم الليلة</small>${Ph.card(star[0],'ng')}<b>${esc(star[0])}</b><em>فاز ${star[1].w} من ${star[1].g}</em></div>`:''}
+  ${team&&team[1].w?`<div class="ngteam"><small>أحسن فريق الليلة</small>${Ph.duo(team[0].split('|'),'md')}<b>${esc(team[0].split('|').join(' و '))}</b><em>${plural(team[1].w,'عشرة','عشرات')} من ${team[1].g}</em></div>`:''}
+  ${R.length?`<div class="ngrec"><small>أرقام قياسية الليلة</small>${R.map(r=>`<div><span>${r.ic}</span><b>${r.t}</b><em>${esc(r.txt)}</em></div>`).join('')}</div>`:''}
+  ${fast||long?`<div class="ngfl">${fast?`<div><small>⚡ أسرع عشرة</small><b>${dur(fast.d)}</b><em>${esc(fast.x.names[fast.x.w])}</em></div>`:''}${long?`<div><small>🐢 أطول عشرة</small><b>${dur(long.d)}</b><em>${esc(long.x.names[long.x.w])}</em></div>`:''}</div>`:''}
+  <div class="ngpl"><small>اللاعبين الليلة</small>${pr.map(([n,v],i)=>`<div style="--n:${i}"><span class="rk">${i+1}</span>${Ph.av(n,'sm')}<b>${esc(n)}</b><i style="--p:${Math.round(v.w*100/v.g)}%"></i><em>${v.w}<small>/${v.g}</small></em></div>`).join('')}</div>
+  <button type="button" class="shotbtn" id="ngshot"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg><span>صوّر الليلة ورسّلها للقروب</span></button>`;
+  ns.classList.add('on');ns.querySelector('.ngbox').scrollTop=0;document.body.classList.add('modal');window.Sfx?.play('tap');
+}
+const closeN=()=>{ns.classList.remove('on');document.body.classList.remove('modal')};
+nb.addEventListener('click',openNight);
+ns.addEventListener('click',e=>{if(e.target===ns||e.target.closest('#ngx')){closeN();return}if(e.target.closest('#ngshot')){closeN();$('shotLast')?.click()}});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&ns.classList.contains('on'))closeN()});
+
+// ======== 3. the game chart, inside a game's details
+Ph.chart=x=>{
+  if(!x.r||x.r.length<2)return'';
+  const pts=[[0,0]];let a=[0,0];x.r.forEach(r=>{a=[a[0]+r[0],a[1]+r[1]];pts.push(a.slice())});
+  const lo=Math.min(-25,...pts.flat()),hi=Math.max(25,...pts.flat()),n=pts.length-1;
+  const Wd=320,Hd=170,px=24,py=12,X=i=>px+(Wd-px-8)*i/n,Y=v=>py+(Hd-2*py)*(hi-v)/(hi-lo);
+  const path=s=>pts.map((p,i)=>(i?'L':'M')+X(i).toFixed(1)+' '+Y(p[s]).toFixed(1)).join(' ');
+  let lead=0,ch=0;pts.forEach(p=>{const l=Math.sign(p[0]-p[1]);if(l&&lead&&l!==lead)ch++;if(l)lead=l});
+  const cb=comeback(x);
+  const gl=[25,0,-25].map(v=>`<line x1="${px}" x2="${Wd-8}" y1="${Y(v)}" y2="${Y(v)}" class="${v?'g25':'g0'}"/><text x="${px-4}" y="${Y(v)+4}">${v}</text>`).join('');
+  const dots=s=>pts.map((p,i)=>i?`<circle cx="${X(i).toFixed(1)}" cy="${Y(p[s]).toFixed(1)}" r="${i===n?4.5:2.4}" class="d${s}" style="--d:${(.15+i/n*1.2).toFixed(2)}s"/>`:'').join('');
+  return `<div class="sub">النتيجة شوته بشوته</div><div class="gch"><svg viewBox="0 0 ${Wd} ${Hd}" role="img" aria-label="رسم النتيجة">${gl}
+    <path d="${path(1)}" class="l1" pathLength="1"/><path d="${path(0)}" class="l0" pathLength="1"/>${dots(1)}${dots(0)}</svg>
+    <div class="gkey"><span><i class="k0"></i>${esc(x.names[0])}</span><span><i class="k1"></i>${esc(x.names[1])}</span></div>
+    <div class="gfacts">${ch?`<span>🔀 الأسبقية اتغيّرت <b>${ch===1?'مرة':ch===2?'مرتين':ch+' مرات'}</b></span>`:'<span>📈 الفايزين كانو قدام طول الوقت</span>'}${cb>0?`<span>🔄 الفايزين كانو متأخرين بفرق <b>${cb}</b> ورجعو</span>`:''}</div></div>`;
+};
 })();

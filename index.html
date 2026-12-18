@@ -984,6 +984,7 @@ function openHist(k,no){
     </div>
     ${x.sik?'<p class="hdnote">قامت بسيك وش</p>':''}
     ${dur==null?'<p class="hdnote mu">العشرة دي اتسجّلت قبل ما نضيف حساب الزمن، عشان كده زمنها ما معروف.</p>':''}
+    ${rows&&window.Ph&&Ph.chart?Ph.chart(x):''}
     ${rows?'<div class="sub">الشوتات</div>'+rows:''}
     <button type="button" class="x delh" data-delh="${k}">أمسح العشرة دي</button>`;
   const el=document.getElementById('hd');el.classList.add('on');el.querySelector('.hdbox').scrollTop=0;document.body.style.overflow='hidden';
