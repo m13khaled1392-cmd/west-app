@@ -1021,14 +1021,26 @@ function sikLines(x){
     (x.sc?L('النتيجة بعد السيك',`<bdi dir="ltr" class="sc">${x.sc[0]}</bdi> مقابل <bdi dir="ltr" class="sc">${x.sc[1]}</bdi>`):'')+
     L('الزمن',esc(timeOf(x)||x.at));
 }
+// one sik as a card: big photos of who got it, then who it was on and when
+function skCard(x,no){
+  const G=(l,v)=>`<span><small>${l}</small><b>${v}</b></span>`;
+  return `<div class="skc${x.first?' sv':''}"><span class="no">${no}</span>
+    <div class="skst">${x.first?'سيك وش':'سيييك'}</div>
+    ${Ph.duo(x.pl||Ph.split(x.names),'hc')}
+    <div class="skn">${esc(x.names)}</div>
+    <div class="sko"><span>السيك على</span>${Ph.duo(Ph.split(x.opp||''),'sm')}<b>${esc(x.opp||'ما معروف')}</b></div>
+    <div class="skg">${x.en?G('العشرة',x.en):''}${G('الشوته',x.k+1)}${x.sc?G('النتيجة',`<bdi dir="ltr">${x.sc[0]}</bdi> : <bdi dir="ltr">${x.sc[1]}</bdi>`):''}</div>
+    ${x.dq?`<div class="skq">كانت في قبول <b>${esc(x.dq)}</b></div>`:''}
+    ${x.first?'<div class="skf">العشرة قامت طوالي</div>':''}
+    <div class="skt">${esc(timeOf(x)||x.at||'')}</div></div>`;
+}
 function renderSiks(){
   const h=S.siks, q=qv();
   document.getElementById('clrs').hidden=!h.length;
   renderHof();
   const list=h.map((x,k)=>({x,k})).filter(e=>!q||has(e.x.names,q)||has(e.x.opp,q));
   const html=byDay(list).map(([key,g])=>dayBlock('sd',key,g,q,`${g.length} ${g.length===1?'سيك':'سيكات'}`,
-    g.slice().reverse().map((e,n)=>`<details class="it" data-k="s${e.x.g}-${e.x.k}-${e.k}"><summary><span class="no">${g.length-n}</span>${Ph.duo(e.x.pl||Ph.split(e.x.names),'sm')}<span class="wn">${esc(e.x.names)}</span></summary>
-    <div class="dt">${sikLines(e.x)}${e.x.first?'<div class="ln w"><span>سيك وش، العشرة قامت طوالي</span></div>':''}</div></details>`).join(''))).join('');
+    (g.length>1?'<div class="hswipe">اسحب بالعرض عشان تشوف كل السيكات</div>':'')+'<div class="srow">'+g.slice().reverse().map((e,n)=>skCard(e.x,g.length-n)).join('')+'</div>')).join('');
   setKeep('siks',html||(q?'<p class="empty">ما في سيك فيهو الاسم ده.</p>':'<p class="empty">لسه ما في زول جاب سيك.</p>'));
 }
 function renderHof(){
