@@ -367,23 +367,7 @@ td.dkc{color:var(--gold);font-weight:800;letter-spacing:.02em}
 .skf{font-size:12px;font-weight:700;color:#2a1300;background:#ffc94a;padding:3px 12px;border-radius:999px}
 .skt{font-size:12px;color:var(--mut,#b9b3d8);opacity:.8}
 .skc:nth-child(2){animation-delay:.08s}.skc:nth-child(n+3){animation-delay:.16s}
-/* play v2: score in the middle, a big photo card each side with the name inside, score entry right under each team */
-.hero main.wrap{display:flex;flex-direction:column;position:relative}
-#teams,#form,#inputs{display:contents}
-.hero main.wrap>header{order:0}
-#nextln{order:1}
-#dealbar{order:2;margin:14px 0 4px}
-#teams>.team:not(.r){order:3;margin-top:12px}
-#inputs>.f:nth-child(1){order:4}
-#teams>.vs{order:5;align-self:center;margin:6px 0 -20px}
-#teams>.team.r{order:6}
-#inputs>.f:nth-child(2){order:7}
-#form>h2{display:none}
-#form>.go{order:8;margin-top:16px}
-#form>.ferr{order:9}
-#inputs>.f{margin-top:8px;padding:8px;border-radius:22px;background:linear-gradient(160deg,#211954,#0d0a26);border:1px solid rgba(255,255,255,.1);box-shadow:0 12px 26px rgba(0,0,0,.35)}
-#inputs>.f label{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
-#inputs .step{background:none;border:0;padding:0}
+/* play v2: score in the middle, a big photo card each side with the name inside */
 .team{grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);grid-template-areas:"a total b" "wins wins wins" "meter meter meter" "ends ends ends";column-gap:8px;row-gap:8px;padding:22px 12px 14px}
 .team .duo2,.team .pl{display:contents}
 .team .duo2 .pbtn{width:100%;justify-self:stretch;align-self:start;border-radius:20px}
