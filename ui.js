@@ -289,3 +289,258 @@ document.body.dataset.tab=start;
 setTimeout(()=>Tabs.go(start,true),0);
 requestAnimationFrame(moveInd);
 })();
+
+// ---------- player page, head-to-head, month board, game clock and the game picture (all read from the record)
+(()=>{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const norm=n=>String(n||'').trim().replace(/\s+/g,' ');
+const hue=n=>{let h=7;for(const c of n)h=(h*31+c.codePointAt(0))%360;return h};
+const ST=()=>{const s=Ph.state?.()||{};return{hist:s.hist||[],siks:s.siks||[],s}};
+const real=n=>n&&!/^لاعب \d+$/.test(n);
+const tk=a=>a.map(norm).filter(Boolean).sort((x,y)=>x.localeCompare(y,'ar')).join('|');
+const tl=k=>k.split('|').join(' و ');
+const tp=k=>k.split('|');
+const sikPl=x=>(x.pl&&x.pl.length?x.pl:Ph.split(x.names)).map(norm);
+const pct=(a,b)=>b?Math.round(a*100/b):0;
+const dur=ms=>{const m=Math.max(1,Math.round(ms/60000)),h=Math.floor(m/60),r=m%60;return h?`${h} ${h===1?'ساعة':h===2?'ساعتين':'ساعات'}${r?` و ${r} دقيقة`:''}`:`${m} دقيقة`};
+const dayOf=ts=>new Date(ts).toLocaleDateString('ar',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
+const dshort=ts=>new Date(ts).toLocaleDateString('ar',{day:'numeric',month:'short',year:'numeric'});
+const tm=ts=>new Date(ts).toLocaleTimeString('ar',{hour:'numeric',minute:'2-digit'});
+const when=x=>x.ts?dshort(x.ts)+' · '+tm(x.ts):(x.at||'');
+const n10=(n,one,few,many)=>n===1?one:n===2&&few.two?few.two:n>2&&n<11?few.f||few:many;
+const plural=(n,a,b)=>`${n} ${n===1||n>10?a:b}`;
+
+// ======== 1. player page: inside the photo sheet
+const box=document.querySelector('#phs .phbox'),pst=document.createElement('div');pst.id='phst';pst.className='phst';
+box.insertBefore(pst,$('phm').nextSibling);
+function pStats(n){
+  const {hist,siks}=ST();let g=0,w=0,last=null,run=0,runW=null,best=0,bestRun=0;const part={},rival={};
+  hist.forEach((x,k)=>{
+    const t=[0,1].map(i=>Ph.split(x.names&&x.names[i]));const s=t.findIndex(a=>a.includes(n));if(s<0)return;
+    g++;const won=x.w===s;if(won)w++;
+    const m=t[s].find(v=>v!==n);if(real(m)){const p=part[m]=part[m]||{g:0,w:0};p.g++;if(won)p.w++}
+    t[1-s].forEach(v=>{if(!real(v))return;const r=rival[v]=rival[v]||{g:0,w:0};r.g++;if(won)r.w++});
+    if(runW===won)run++;else{runW=won;run=1}
+    if(won){best++;bestRun=Math.max(bestRun,best)}else best=0;
+    last={x,k,won};
+  });
+  const got=siks.filter(x=>sikPl(x).includes(n)).length,on=siks.filter(x=>Ph.split(x.opp).includes(n)).length;
+  const pick=(o,f)=>Object.entries(o).filter(([,v])=>v.w>0).sort((a,b)=>f(b[1])-f(a[1])||b[1].g-a[1].g)[0];
+  return{g,w,got,on,last,run,runW,bestRun,mate:pick(part,v=>v.w),mateMost:Object.entries(part).sort((a,b)=>b[1].g-a[1].g)[0],
+    vic:pick(rival,v=>v.w)};
+}
+function renderPst(n){
+  n=norm(n);if(!n){pst.innerHTML='';return}
+  const s=pStats(n);
+  if(!s.g&&!s.got&&!s.on){pst.innerHTML='<p class="pse">لسه ما لعب ولا عشرة مسجّلة.</p>';return}
+  const P=pct(s.w,s.g),R=2*Math.PI*34;
+  const tile=(v,l,c='')=>`<div class="pt ${c}"><b>${v}</b><small>${l}</small></div>`;
+  const who=(e,txt)=>e?`<div class="pw">${Ph.av(e[0],'sm')}<div><small>${txt}</small><b>${esc(e[0])}</b><em>${e[1].w} من ${e[1].g}</em></div></div>`:'';
+  pst.innerHTML=`<div class="psh"><svg class="pring" viewBox="0 0 80 80" aria-hidden="true"><circle cx="40" cy="40" r="34"/><circle class="v" cx="40" cy="40" r="34" style="stroke-dasharray:${R};stroke-dashoffset:${R*(1-P/100)}"/></svg><div class="ppc"><b>${P}<i>%</i></b><small>نسبة الفوز</small></div></div>
+  <div class="ptg">${tile(s.g,'عشرات لعبها')}${tile(s.w,'فاز بيها','ok')}${tile(s.g-s.w,'خسرها','bad')}${tile(s.got,'سيكات جابها','gd')}${tile(s.on,'اتسيّك','pk')}${tile(s.bestRun,'أطول سلسلة فوز')}</div>
+  ${s.g&&s.run>1?`<p class="prun ${s.runW?'ok':'bad'}">${s.runW?'🔥 فايز':'خسران'} ${s.run} عشرات ورا بعض هسي</p>`:''}
+  <div class="pws">${who(s.mate,'أكتر زول بيفوز معاهو')}${who(s.vic,'أكتر زول بيغلبو')}</div>
+  ${s.last?`<button type="button" class="plast" data-oh="${s.last.k}"><small>آخر عشرة</small><b class="${s.last.won?'ok':'bad'}">${s.last.won?'فاز':'خسر'}</b><span>${esc(when(s.last.x))}</span><i>‹</i></button>`:''}`;
+}
+{const o=Ph.open;Ph.open=(n,f)=>{o(n,f);renderPst(n);box.scrollTop=0}}
+pst.addEventListener('click',e=>{const b=e.target.closest('[data-oh]');if(!b)return;const k=+b.dataset.oh;$('phx').click();Ph.openHist?.(k,k+1)});
+
+// ======== canvas helpers for the two pictures
+const W=1080;
+const loadIm=u=>new Promise(r=>{if(!u)return r(null);const i=new Image();i.onload=()=>r(i);i.onerror=()=>r(null);i.src=u});
+async function canvasKit(H,names){
+  try{await document.fonts?.ready}catch(e){}
+  const IM={};await Promise.all([...new Set(names)].map(async n=>{IM[n]=await loadIm(Ph.get(n))}));
+  const cv=document.createElement('canvas');cv.width=W;cv.height=H;const c=cv.getContext('2d');c.direction='rtl';
+  const rr=(x,y,w,h,r)=>{c.beginPath();if(c.roundRect)c.roundRect(x,y,w,h,r);else c.rect(x,y,w,h)};
+  const T=(s,x,y,font,col,al='center',max=W-160)=>{let sz=+font.match(/(\d+)px/)[1],f=font;c.font=f;while(c.measureText(s).width>max&&sz>14){sz-=2;f=font.replace(/\d+px/,sz+'px');c.font=f}c.fillStyle=col;c.textAlign=al;const lt=/^[-\d\s:]+$/.test(s);if(lt)c.direction='ltr';c.fillText(s,x,y);c.direction='rtl';return c.measureText(s).width};
+  const gold=(y0,y1)=>{const g=c.createLinearGradient(0,y0,0,y1);g.addColorStop(0,'#fff6e0');g.addColorStop(.45,'#ffc94a');g.addColorStop(1,'#ff7a3d');return g};
+  // background, glows, faint suits, gold frame
+  const bg=c.createRadialGradient(W/2,-100,80,W/2,H*.35,H*.95);bg.addColorStop(0,'#45229e');bg.addColorStop(.4,'#1a0f48');bg.addColorStop(1,'#05040f');c.fillStyle=bg;c.fillRect(0,0,W,H);
+  [[160,380,'rgba(255,77,141,.22)',420],[W-120,H*.55,'rgba(79,240,200,.14)',460],[W*.3,H-260,'rgba(255,201,74,.12)',420]].forEach(([x,y,col,r])=>{const b=c.createRadialGradient(x,y,0,x,y,r);b.addColorStop(0,col);b.addColorStop(1,'rgba(0,0,0,0)');c.fillStyle=b;c.fillRect(0,0,W,H)});
+  c.save();c.globalAlpha=.07;c.fillStyle='#fff';c.font='46px serif';c.textAlign='center';
+  for(let y=70,k=0;y<H;y+=120)for(let x=60+(k++%2)*70;x<W;x+=140){c.save();c.translate(x,y);c.rotate((x*7+y)%60/60-.5);c.fillText('♠♥♣♦'[(x+y)/20%4|0],0,0);c.restore()}
+  c.restore();
+  rr(26,26,W-52,H-52,44);const fr=c.createLinearGradient(0,0,W,H);fr.addColorStop(0,'#fff1b8');fr.addColorStop(.3,'#ffc94a');fr.addColorStop(.6,'#ff7a3d');fr.addColorStop(1,'#ffc94a');c.lineWidth=5;c.strokeStyle=fr;c.stroke();
+  rr(40,40,W-80,H-80,36);c.lineWidth=1.5;c.strokeStyle='rgba(255,201,74,.35)';c.stroke();
+  // a photo in a playing-card frame, centred at x, top at y
+  const card=(n,x,y,w,rot=0,dim)=>{const h=w*1.36,im=IM[n];c.save();c.translate(x,y+h/2);c.rotate(rot);c.translate(-w/2,-h/2);
+    c.save();c.shadowColor='rgba(0,0,0,.55)';c.shadowBlur=30;c.shadowOffsetY=12;rr(0,0,w,h,w*.1);const pg=c.createLinearGradient(0,0,w,h);pg.addColorStop(0,'#fffaf0');pg.addColorStop(1,'#f1e2c0');c.fillStyle=pg;c.fill();c.restore();
+    rr(0,0,w,h,w*.1);c.lineWidth=5;c.strokeStyle='#ffc94a';c.stroke();
+    const p=w*.08,ph=w-2*p;c.save();rr(p,w*.15,ph,ph,w*.07);c.clip();
+    if(im)c.drawImage(im,p,w*.15,ph,ph);else{const hh=hue(n),g=c.createLinearGradient(0,0,w,w);g.addColorStop(0,`hsl(${hh} 72% 52%)`);g.addColorStop(1,`hsl(${hh+60} 70% 24%)`);c.fillStyle=g;c.fillRect(p,w*.15,ph,ph);T([...n][0]||'؟',w/2,w*.15+ph*.68,`400 ${Math.round(ph*.5)}px Lalezar`,'#fff')}
+    c.restore();
+    c.font=`${Math.round(w*.13)}px serif`;c.textAlign='center';c.fillStyle='#1a0b1f';c.fillText('♠',w*.88,w*.13);c.save();c.translate(w*.12,h-w*.04);c.rotate(Math.PI);c.fillStyle='#d81b5a';c.fillText('♥',0,0);c.restore();
+    T(n,w/2,w*.15+ph+w*.17,`700 ${Math.round(w*.12)}px "IBM Plex Sans Arabic"`,'#1a0b1f','center',w-2*p);
+    if(dim){rr(0,0,w,h,w*.1);c.fillStyle='rgba(10,6,30,.35)';c.fill()}
+    c.restore()};
+  const chips=(list,y,sz=30)=>{c.font=`700 ${sz}px "IBM Plex Sans Arabic"`;const ws=list.map(t=>c.measureText(t).width+sz*2),tot=ws.reduce((a,b)=>a+b,0)+16*(list.length-1);let x=W/2+tot/2;
+    list.forEach((t,i)=>{const w=ws[i];rr(x-w,y,w,sz*2,sz);c.fillStyle='rgba(255,255,255,.08)';c.fill();c.lineWidth=1.5;c.strokeStyle='rgba(255,201,74,.4)';c.stroke();T(t,x-w/2,y+sz*1.36,`700 ${sz}px "IBM Plex Sans Arabic"`,'#ffe7a0');x-=w+16})};
+  const head=(y,title)=>{for(let i=0;i<4;i++){c.font='44px serif';c.fillStyle=i%2?'#ff4d8d':'#fff6e0';c.textAlign='center';c.fillText('♠♥♣♦'[i],W/2+(i-1.5)*60,y)}
+    if(title){c.save();c.shadowColor='rgba(255,201,74,.55)';c.shadowBlur=30;T(title,W/2,y+110,'400 104px Lalezar',gold(y+20,y+120));c.restore()}};
+  const foot=()=>{T('ويست',W/2,H-118,'400 46px Lalezar','rgba(255,231,160,.8)');T('صنع بواسطة Mohammed Khaled',W/2,H-72,'600 26px "IBM Plex Sans Arabic"','rgba(230,221,255,.6)')};
+  return{cv,c,rr,T,gold,card,chips,head,foot};
+}
+
+// ======== 2. head-to-head
+const vs=document.createElement('section');vs.className='hist vsx';vs.dataset.pg='hist';vs.dataset.hv='vs';
+vs.innerHTML=`<div class="vsq" id="vsq"></div>
+<div class="vsp"><select id="vsa" aria-label="الفريق الأول"></select><button type="button" class="vsw" id="vsw" aria-label="بدّل الجهتين">⇄</button><select id="vsb" aria-label="الفريق التاني"></select></div>
+<div id="vsc"></div>`;
+let sel=null;
+function teamsAll(){
+  const {hist}=ST(),cnt={},pairs={};
+  hist.forEach((x,k)=>{if(!x.names)return;const a=tk(Ph.split(x.names[0])),b=tk(Ph.split(x.names[1]));if(!a||!b||a===b)return;
+    cnt[a]=(cnt[a]||0)+1;cnt[b]=(cnt[b]||0)+1;const p=[a,b].sort().join('#');(pairs[p]=pairs[p]||[]).push(k)});
+  return{cnt,pairs};
+}
+function curPair(){const s=ST().s;if(!s.teams)return null;const a=tk(s.teams[0].p||[]),b=tk(s.teams[1].p||[]);return a&&b&&a!==b&&tp(a).length===2&&tp(b).length===2?[a,b]:null}
+function h2h(a,b){
+  const {hist,siks}=ST();const L=[];
+  hist.forEach((x,k)=>{if(!x.names)return;const t0=tk(Ph.split(x.names[0])),t1=tk(Ph.split(x.names[1]));
+    let s=t0===a&&t1===b?0:t1===a&&t0===b?1:-1;if(s<0)return;
+    const win=x.w===s?0:1,sc=x.sc?(s===0?x.sc:[x.sc[1],x.sc[0]]):null;L.push({x,k,win,sc})});
+  const W2=[0,0],sk=[0,0],skv=[0,0];let big=[null,null],streak=[0,0],cur=[0,0],time=0,shots=0;
+  L.forEach(m=>{W2[m.win]++;cur[m.win]++;cur[1-m.win]=0;streak[m.win]=Math.max(streak[m.win],cur[m.win]);
+    if(m.sc){const d=m.sc[m.win]-m.sc[1-m.win];if(!big[m.win]||d>big[m.win].d)big[m.win]={d,sc:m.sc}}
+    if(m.x.st&&m.x.ts&&m.x.ts>m.x.st&&m.x.ts-m.x.st<864e5)time+=m.x.ts-m.x.st;shots+=m.x.n||0});
+  siks.forEach(x=>{const p=tk(sikPl(x)),o=tk(Ph.split(x.opp));const s=p===a&&o===b?0:p===b&&o===a?1:-1;if(s<0)return;sk[s]++;if(x.first)skv[s]++});
+  const lastW=L.length?L[L.length-1].win:null;
+  return{L,W:W2,sk,skv,big,streak,now:lastW==null?0:cur[lastW],lastW,time,shots};
+}
+function renderVs(){
+  const {cnt,pairs}=teamsAll();
+  const top=Object.entries(pairs).sort((a,b)=>b[1].length-a[1].length||b[1][b[1].length-1]-a[1][a[1].length-1]).slice(0,10);
+  const cp=curPair();
+  if(!sel||!cnt[sel[0]]&&!(cp&&cp.includes(sel[0]))){sel=cp&&pairs[[...cp].sort().join('#')]?cp:top[0]?top[0][0].split('#'):cp}
+  // quick chips of the pairings you play most
+  $('vsq').innerHTML=top.length?top.map(([p,l])=>{const [a,b]=p.split('#'),on=sel&&[...sel].sort().join('#')===p;
+    return `<button type="button" class="vsch${on?' on':''}" data-vp="${esc(p)}">${Ph.duo(tp(a),'xs')}<i>VS</i>${Ph.duo(tp(b),'xs')}<em>${l.length}</em></button>`}).join(''):'';
+  const all=Object.keys(cnt).sort((x,y)=>cnt[y]-cnt[x]);if(cp)cp.forEach(k=>{if(!all.includes(k))all.push(k)});
+  const opts=v=>all.map(k=>`<option value="${esc(k)}"${k===v?' selected':''}>${esc(tl(k))}</option>`).join('');
+  $('vsa').innerHTML=opts(sel?.[0]);$('vsb').innerHTML=opts(sel?.[1]);
+  vs.querySelector('.vsp').hidden=all.length<2;
+  const out=$('vsc');
+  if(!sel||all.length<2){out.innerHTML='<p class="empty">لما تلعبو عشرات بيطلع هنا تاريخ كل فريقين مع بعض.</p>';return}
+  const [a,b]=sel;
+  if(a===b){out.innerHTML='<p class="empty">أختار فريقين مختلفين.</p>';return}
+  const h=h2h(a,b),N=h.L.length,lead=h.W[0]===h.W[1]?-1:h.W[0]>h.W[1]?0:1,pa=N?pct(h.W[0],N):50;
+  const side=(k,i)=>`<div class="vss s${i}${lead===i?' lead':''}">${lead===i?'<span class="vcr">👑</span>':''}<div class="vcards">${Ph.cards(tp(k),'vs')}</div><b class="vsn">${esc(tl(k))}</b></div>`;
+  const line=(l,x,y,hi=1)=>`<div class="vrow"><b class="${hi&&x>y?'hi':''}">${x}</b><span>${l}</span><b class="${hi&&y>x?'hi':''}">${y}</b></div>`;
+  const bg=m=>m?`<bdi dir="ltr">${m.sc[0]} : ${m.sc[1]}</bdi>`:'—';
+  const status=!N?'لسه ما اتقابلو ولا مرة. العشرة الجاية بتكون الأولى!':lead<0?`متعادلين ${h.W[0]} – ${h.W[1]}`:`<b>${esc(tl(sel[lead]))}</b> متقدمين بـ ${plural(Math.abs(h.W[0]-h.W[1]),'عشرة','عشرات')}`;
+  const L=h.L[N-1];
+  out.innerHTML=`<div class="vsb">
+    <div class="vstop">${side(a,0)}<div class="vsmid"><div class="vsv">VS</div><div class="vssc"><b class="${lead===0?'hi':''}">${h.W[0]}</b><i>–</i><b class="${lead===1?'hi':''}">${h.W[1]}</b></div><small>${N?plural(N,'عشرة','عشرات'):'ولا عشرة'}</small></div>${side(b,1)}</div>
+    <div class="vbar" style="--p:${pa}%"><i></i><span>${N?pa+'%':''}</span><span>${N?100-pa+'%':''}</span></div>
+    <p class="vstat">${status}</p>
+    ${N?`<div class="vform"><small>آخر المواجهات (من القديمة للجديدة)</small><div>${h.L.slice(-10).map(m=>`<span class="f${m.win}" title="${esc(when(m.x))}">${m.win?'ب':'أ'}</span>`).join('')}</div><div class="vkey"><span class="f0">أ</span>${esc(tl(a))}<span class="f1">ب</span>${esc(tl(b))}</div></div>
+    ${h.now>1?`<p class="vrun">🔥 <b>${esc(tl(sel[h.lastW]))}</b> فايزين ${h.now} مرات ورا بعض</p>`:''}
+    <div class="vtab">${line('عشرات فازوها',h.W[0],h.W[1])}${line('سيكات',h.sk[0],h.sk[1])}${line('سيك وش',h.skv[0],h.skv[1])}${line('أطول سلسلة فوز',h.streak[0],h.streak[1])}<div class="vrow"><b>${bg(h.big[0])}</b><span>أكبر فوز</span><b>${bg(h.big[1])}</b></div></div>
+    <button type="button" class="vlast" data-oh="${L.k}"><small>آخر مواجهة · ${esc(when(L.x))}</small><span>قامت لـ <b>${esc(tl(sel[L.win]))}</b></span>${L.sc?`<em><bdi dir="ltr">${L.sc[0]} : ${L.sc[1]}</bdi></em>`:''}<i>‹</i></button>
+    <div class="vfoot">${h.time?`<span>⏱ لعبو مع بعض <b>${dur(h.time)}</b></span>`:''}<span>🂠 <b>${h.shots}</b> شوته</span>${h.L[0].x.ts?`<span>أول مواجهة <b>${dshort(h.L[0].x.ts)}</b></span>`:''}</div>
+    <button type="button" class="shotbtn vshot" id="vshot"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg><span>صوّر المواجهة ورسّلها للقروب</span></button>`:''}
+  </div>`;
+  out.querySelector('.vsb').classList.add('in');
+}
+vs.addEventListener('click',e=>{
+  const q=e.target.closest('[data-vp]');if(q){sel=q.dataset.vp.split('#');renderVs();window.Sfx?.play('tap');return}
+  if(e.target.closest('#vsw')&&sel){sel=[sel[1],sel[0]];renderVs();window.Sfx?.play('tap');return}
+  const o=e.target.closest('[data-oh]');if(o){Ph.openHist?.(+o.dataset.oh,+o.dataset.oh+1);return}
+  if(e.target.closest('#vshot'))vsPic();
+});
+vs.addEventListener('change',e=>{if(e.target.id==='vsa'||e.target.id==='vsb'){sel=[$('vsa').value,$('vsb').value];renderVs()}});
+async function vsPic(){
+  if(!sel)return;const [a,b]=sel,h=h2h(a,b),N=h.L.length;if(!N)return;
+  const H=1350,K=await canvasKit(H,[...tp(a),...tp(b)]),{c,T,gold,card,chips,head,foot,rr}=K;
+  head(110,'المواجهات');
+  const cw=190,lead=h.W[0]===h.W[1]?-1:h.W[0]>h.W[1]?0:1;
+  // side a on the right, side b on the left (Arabic reads right to left)
+  [[a,W-270,0],[b,270,1]].forEach(([k,x,i])=>{const p=tp(k);card(p[0],x+70,300,cw,.07);card(p[1]||'',x-70,316,cw,-.07);
+    T(tl(k),x,640,'700 40px "IBM Plex Sans Arabic"',lead===i?'#ffe7a0':'#e6ddff','center',420);if(lead===i)T('👑',x,288,'60px serif','#fff')});
+  c.save();c.shadowColor='rgba(255,77,141,.7)';c.shadowBlur=40;T('VS',W/2,470,'400 120px Lalezar','#ff4d8d');c.restore();
+  c.save();c.shadowColor='rgba(255,201,74,.5)';c.shadowBlur=40;
+  T(String(h.W[0]),W/2+150,830,'400 220px Lalezar',lead===0?gold(650,840):'#b9b2e0');T('–',W/2,800,'400 120px Lalezar','#8c84c0');T(String(h.W[1]),W/2-150,830,'400 220px Lalezar',lead===1?gold(650,840):'#b9b2e0');c.restore();
+  T(N===1?'عشرة واحدة':`من ${plural(N,'عشرة','عشرات')}`,W/2,890,'700 36px "IBM Plex Sans Arabic"','#c9c0f0');
+  // ratio bar
+  const pa=h.W[0]/N,bx=140,bw=W-280,by=930;rr(bx,by,bw,22,11);c.fillStyle='rgba(255,77,141,.85)';c.fill();
+  c.save();rr(bx,by,bw,22,11);c.clip();c.fillStyle='#4ff0c8';c.fillRect(bx+bw*(1-pa),by,bw*pa,22);c.restore();
+  const rows=[['سيكات',h.sk[0],h.sk[1]],['أطول سلسلة فوز',h.streak[0],h.streak[1]]];
+  rows.forEach(([l,x,y],i)=>{const yy=1030+i*62;T(String(x),W-200,yy,'400 50px Lalezar',x>y?'#ffe7a0':'#e6ddff');T(l,W/2,yy-6,'700 32px "IBM Plex Sans Arabic"','#c9c0f0');T(String(y),200,yy,'400 50px Lalezar',y>x?'#ffe7a0':'#e6ddff')});
+  const L=h.L[N-1];chips([`آخر مواجهة: ${L.x.ts?dshort(L.x.ts):L.x.at||''}`,L.sc?`${L.sc[0]} : ${L.sc[1]}`:'',h.time?`⏱ ${dur(h.time)}`:''].filter(Boolean),1135,28);
+  foot();
+  Ph.shotCv?.(K.cv,'مواجهة');
+}
+
+// ======== 3. month board
+const mo=document.createElement('section');mo.className='hist mox';mo.dataset.pg='hist';mo.dataset.hv='mo';
+mo.innerHTML=`<div class="moh"><button type="button" class="mon" id="mop" aria-label="الشهر القبلو">›</button><div><h2 id="mot"></h2><small id="mos"></small></div><button type="button" class="mon" id="mon" aria-label="الشهر البعدو">‹</button></div><div id="moc"></div>`;
+let mOff=0;
+function renderMo(){
+  const {hist,siks}=ST(),d=new Date();d.setDate(1);d.setMonth(d.getMonth()+mOff);
+  const y=d.getFullYear(),m=d.getMonth(),inM=x=>{if(!x.ts)return false;const t=new Date(x.ts);return t.getFullYear()===y&&t.getMonth()===m};
+  $('mot').textContent=d.toLocaleDateString('ar',{month:'long',year:'numeric'});
+  $('mon').disabled=mOff>=0;
+  const g=hist.filter(inM),sk=siks.filter(inM),P={};
+  g.forEach(x=>{[0,1].forEach(i=>Ph.split(x.names&&x.names[i]).forEach(n=>{if(!real(n))return;const p=P[n]=P[n]||{g:0,w:0,sk:0};p.g++;if(x.w===i)p.w++}))});
+  sk.forEach(x=>sikPl(x).forEach(n=>{if(P[n])P[n].sk++}));
+  const R=Object.entries(P).sort((a,b)=>b[1].w-a[1].w||pct(b[1].w,b[1].g)-pct(a[1].w,a[1].g)||b[1].sk-a[1].sk||a[1].g-b[1].g);
+  $('mos').textContent=g.length?`${plural(g.length,'عشرة','عشرات')} · ${plural(sk.length,'سيك','سيكات')}${mOff===0?' · بتبدا من الصفر أول الشهر':''}`:'';
+  if(!R.length){$('moc').innerHTML=`<p class="empty">${mOff===0?'لسه ما في عشرات الشهر ده. أول عشرة بتفتح اللوحة!':'ما في عشرات في الشهر ده.'}</p>`;return}
+  const pod=[R[1],R[0],R[2]].map((r,i)=>r?`<div class="pod p${[2,1,3][i]}">${i===1?'<span class="vcr">👑</span>':''}${Ph.av(r[0],'lg')}<b>${esc(r[0])}</b><em>${r[1].w} <small>فوز</small></em><div class="ped">${[2,1,3][i]}</div></div>`:'<div class="pod"></div>').join('');
+  $('moc').innerHTML=`<div class="podium">${pod}</div><ol class="mol">${R.map(([n,v],i)=>`<li${i<3?' class="tp"':''}><span class="rk">${i+1}</span><button type="button" class="pbtn" data-ph="${esc(n)}">${Ph.av(n,'sm')}</button><div class="mi"><b>${esc(n)}</b><small>فاز ${v.w} من ${v.g}${v.sk?` · ${plural(v.sk,'سيك','سيكات')}`:''}</small><i style="--p:${pct(v.w,v.g)}%"></i></div><em>${pct(v.w,v.g)}<small>%</small></em></li>`).join('')}</ol>`;
+}
+mo.addEventListener('click',e=>{if(e.target.closest('#mop')){mOff--;renderMo()}else if(e.target.closest('#mon')&&mOff<0){mOff++;renderMo()}});
+
+// sub-tabs inside the record screen: the games, head-to-head, the month
+const seg=document.createElement('section');seg.className='hist hseg';seg.dataset.pg='hist';
+seg.innerHTML='<div class="sgw" role="tablist"><i class="sgi"></i><button type="button" role="tab" data-hv="log">العشرات</button><button type="button" role="tab" data-hv="vs">المواجهات</button><button type="button" role="tab" data-hv="mo">لوحة الشهر</button></div>';
+{const hs=[...document.querySelectorAll('.low section.hist[data-pg="hist"]')];hs.forEach(s=>s.dataset.hv='log');
+ const first=hs[0];first.parentNode.insertBefore(seg,first);first.parentNode.insertBefore(vs,first);first.parentNode.insertBefore(mo,first)}
+let hv='log';try{hv=sessionStorage.getItem('west-hv')||'log'}catch(e){}
+const setHv=(k,anim)=>{hv=k;document.body.dataset.hv=k;const bs=[...seg.querySelectorAll('button')];const i=bs.findIndex(b=>b.dataset.hv===k);bs.forEach((b,j)=>b.setAttribute('aria-selected',j===i));seg.querySelector('.sgi').style.setProperty('--i',i);
+  if(k==='vs')renderVs();if(k==='mo')renderMo();try{sessionStorage.setItem('west-hv',k)}catch(e){}
+  if(anim){document.body.classList.remove('hvsw');void document.body.offsetWidth;document.body.classList.add('hvsw')}};
+seg.addEventListener('click',e=>{const b=e.target.closest('[data-hv]');if(b&&b.dataset.hv!==hv){setHv(b.dataset.hv,true);window.Sfx?.play('tap')}});
+setHv(hv);
+Tabs.on('hist',()=>setHv(hv));
+// the head title follows the sub-tab
+{const H={log:null,vs:['المواجهات','كل فريقين مع بعض: منو غالب منو، والسيكات، وآخر مرة اتقابلو.'],mo:['لوحة الشهر','ترتيب اللاعبين بالعشرات الفازو بيها الشهر ده. بتبدا من الصفر كل شهر.']};
+ const tt=()=>{if(Tabs.cur!=='hist')return;const v=H[hv];if(v){$('ptt').textContent=v[0];$('pts').textContent=v[1]}};
+ Tabs.on('hist',()=>setTimeout(tt,0));seg.addEventListener('click',()=>setTimeout(()=>{if(hv==='log'){Tabs.go('hist',true)}else tt()},0))}
+
+// ======== 4. game clock on the play screen
+const db=$('dealbar');
+if(db){const ck=document.createElement('div');ck.id='gclk';ck.className='gclk';ck.hidden=true;ck.setAttribute('aria-live','off');db.parentNode.insertBefore(ck,db);
+  const two=v=>String(v).padStart(2,'0');
+  const tick=()=>{const s=ST().s;const on=s.rounds&&s.rounds.length&&!s.done&&s.gStart;ck.hidden=!on;if(!on)return;
+    const t=Math.max(0,Math.floor((Date.now()-s.gStart)/1000)),h=Math.floor(t/3600),m=Math.floor(t%3600/60),sec=t%60;
+    ck.innerHTML=`<span class="gdot"></span><span>العشرة دي ماشة ليها</span><b dir="ltr">${h?h+':'+two(m):m}:${two(sec)}</b>`};
+  tick();setInterval(tick,1000)}
+
+// ======== 5. picture of the game that just ended
+const ov=$('over');
+if(ov){const tl0=ov.querySelector('.tools'),pb=document.createElement('button');pb.type='button';pb.className='shotbtn wshot';pb.id='wshot';
+  pb.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg><span>صوّر العشرة دي ورسّلها للقروب</span>';
+  tl0.parentNode.insertBefore(pb,tl0);
+  pb.addEventListener('click',async()=>{const {hist}=ST(),x=hist[hist.length-1];if(!x)return;pb.disabled=true;try{await gamePic(x,hist.length)}finally{pb.disabled=false}});
+}
+async function gamePic(x,no){
+  const w=x.w,l=1-w,win=Ph.split(x.names[w]),los=Ph.split(x.names[l]);
+  const H=1350,K=await canvasKit(H,[...win,...los]),{c,T,gold,card,chips,head,foot}=K;
+  head(100,'');
+  T(x.sik?'سيك وش!':'قامت لـ',W/2,240,'400 96px Lalezar',x.sik?'#ff4d8d':'#e6ddff');
+  c.save();c.shadowColor='rgba(255,201,74,.55)';c.shadowBlur=30;T(win.join(' و '),W/2,345,'400 92px Lalezar',gold(260,350),'center',W-180);c.restore();
+  const cw=300;card(win[0]||'',W/2+170,400,cw,.06);card(win[1]||'',W/2-170,400,cw,-.06);
+  T('👑',W/2,440,'84px serif','#fff');
+  const s=x.sc||[0,0],ws=s[w],ls=s[l];
+  c.save();c.shadowColor='rgba(255,201,74,.5)';c.shadowBlur=36;T(String(ws),W/2+170,1010,'400 170px Lalezar',gold(860,1010));c.restore();
+  T(':',W/2,990,'400 120px Lalezar','#8c84c0');T(String(ls),W/2-170,1010,'400 170px Lalezar','#b9b2e0');
+  T('على '+los.join(' و '),W/2,1080,'700 42px "IBM Plex Sans Arabic"','#c9c0f0');
+  const d=x.st&&x.ts&&x.ts>x.st?x.ts-x.st:0;
+  chips([`العشرة ${no}`,`${plural(x.n||0,'شوته','شوتات')}`,d?`⏱ ${dur(d)}`:'',x.ts?dshort(x.ts):x.at||''].filter(Boolean),1120,28);
+  foot();
+  Ph.shotCv?.(K.cv,'عشرة-'+no);
+}
+})();

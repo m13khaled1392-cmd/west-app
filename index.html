@@ -1089,6 +1089,10 @@ function render(){renderNext();renderHof();renderTeams();renderInputs(true);rend
 Ph.changed=()=>{renderTeams();renderList();renderPast();renderSiks()};
 Ph.names=()=>{const s=[];S.teams.forEach(t=>s.push(...t.p));(S.queue||[]).forEach(t=>s.push(...t.p));S.siks.forEach(x=>s.push(...(x.pl||[])));S.hist.forEach(x=>x.names.forEach(n=>s.push(...Ph.split(n))));return s};
 Tabs.on('list',()=>{qEdit=null;renderList()});
+// for ui.js: read-only look at the state, show a ready canvas in the picture screen, open a game's details
+Ph.state=()=>S;
+Ph.shotCv=async(cv,key)=>{const o=document.getElementById('shot'),img=document.getElementById('shotimg');document.getElementById('shotmsg').textContent='';shotKey=key;shotBlob=null;img.src=cv.toDataURL('image/png');o.classList.add('on');shotBlob=await new Promise(r=>cv.toBlob(r,'image/png'));const framed=(()=>{try{return window.self!==window.top}catch(e){return true}})();document.getElementById('shotsave').hidden=!DL&&framed};
+Ph.openHist=(k,no)=>openHist(k,no);
 
 function check(){
   const r=result(), o=document.getElementById('over');
