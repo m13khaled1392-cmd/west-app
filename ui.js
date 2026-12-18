@@ -342,9 +342,12 @@ function renderPst(n){
   <div class="ptg">${tile(s.g,'عشرات لعبها')}${tile(s.w,'فاز بيها','ok')}${tile(s.g-s.w,'خسرها','bad')}${tile(s.got,'سيكات جابها','gd')}${tile(s.on,'اتسيّك','pk')}${tile(s.bestRun,'أطول سلسلة فوز')}</div>
   ${s.g&&s.run>1?`<p class="prun ${s.runW?'ok':'bad'}">${s.runW?'🔥 فايز':'خسران'} ${s.run} عشرات ورا بعض هسي</p>`:''}
   <div class="pws">${who(s.mate,'أكتر زول بيفوز معاهو')}${who(s.vic,'أكتر زول بيغلبو')}</div>
-  ${s.last?`<button type="button" class="plast" data-oh="${s.last.k}"><small>آخر عشرة</small><b class="${s.last.won?'ok':'bad'}">${s.last.won?'فاز':'خسر'}</b><span>${esc(when(s.last.x))}</span><i>‹</i></button>`:''}`;
+  ${s.last?`<button type="button" class="plast" data-oh="${s.last.k}"><small>آخر عشرة</small><b class="${s.last.won?'ok':'bad'}">${s.last.won?'فاز':'خسر'}</b><span>${esc(when(s.last.x))}</span><i>‹</i></button>`:''}
+  ${s.g?`<button type="button" class="shotbtn pcbtn" data-pcard="${esc(n)}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg><span>صوّر كارت اللاعب ورسّلو للقروب</span></button>`:''}`;
 }
 {const o=Ph.open;Ph.open=(n,f)=>{o(n,f);renderPst(n);box.scrollTop=0}}
+Ph._kit=(...a)=>canvasKit(...a);Ph._pst=n=>pStats(n);
+pst.addEventListener('click',e=>{const b=e.target.closest('[data-pcard]');if(!b)return;const n=b.dataset.pcard;$('phx').click();Ph.playerCard?.(n)});
 pst.addEventListener('click',e=>{const b=e.target.closest('[data-oh]');if(!b)return;const k=+b.dataset.oh;$('phx').click();Ph.openHist?.(k,k+1)});
 
 // ======== canvas helpers for the two pictures
@@ -662,5 +665,50 @@ Ph.chart=x=>{
     <path d="${path(1)}" class="l1" pathLength="1"/><path d="${path(0)}" class="l0" pathLength="1"/>${dots(1)}${dots(0)}</svg>
     <div class="gkey"><span><i class="k0"></i>${esc(x.names[0])}</span><span><i class="k1"></i>${esc(x.names[1])}</span></div>
     <div class="gfacts">${ch?`<span>🔀 الأسبقية اتغيّرت <b>${ch===1?'مرة':ch===2?'مرتين':ch+' مرات'}</b></span>`:'<span>📈 الفايزين كانو قدام طول الوقت</span>'}${cb>0?`<span>🔄 الفايزين كانو متأخرين بفرق <b>${cb}</b> ورجعو</span>`:''}</div></div>`;
+};
+})();
+
+// ---------- the player card: one player's numbers on a big card for the group chat
+(()=>{
+const W=1080,H=1350;
+const plural=(n,a,b)=>`${n} ${n===1||n>10?a:b}`;
+// a fun overall rating, 40 to 99: mostly the win rate, a little for games played and siks
+const rating=s=>Math.max(40,Math.min(99,Math.round(45+(s.g?s.w/s.g:0)*40+Math.min(s.g,30)*.3+Math.min(s.got,10)*.6-Math.min(s.on,10)*.3)));
+Ph.rating=n=>rating(Ph._pst(n));
+Ph.playerCard=async n=>{
+  const s=Ph._pst(n),r=rating(s),pct=s.g?Math.round(s.w*100/s.g):0;
+  const tier=r>=85?{n:'أسطورة',a:'#2a1458',b:'#0d0626',ink:'#ffe7a0',sub:'#ffc94a',line:'#ffc94a'}:r>=72?{n:'دهبي',a:'#fff1b8',b:'#d99a1e',ink:'#2a1a05',sub:'#6b4300',line:'rgba(80,50,0,.35)'}:r>=60?{n:'فضي',a:'#f4f6ff',b:'#8790ad',ink:'#161a2b',sub:'#3c4463',line:'rgba(20,25,45,.3)'}:{n:'برونزي',a:'#ffd8b8',b:'#9a5530',ink:'#2a1206',sub:'#5a2a10',line:'rgba(60,25,5,.3)'};
+  const K=await Ph._kit(H,[n]),{c,T,foot}=K;
+  const x0=150,y0=130,w=780,h=1060,cut=110;
+  const shape=()=>{c.beginPath();c.moveTo(x0+cut,y0);c.lineTo(x0+w-cut,y0);c.quadraticCurveTo(x0+w-cut*.4,y0+cut*.15,x0+w,y0+cut);c.lineTo(x0+w,y0+h-150);c.quadraticCurveTo(x0+w,y0+h-60,x0+w/2,y0+h);c.quadraticCurveTo(x0,y0+h-60,x0,y0+h-150);c.lineTo(x0,y0+cut);c.quadraticCurveTo(x0+cut*.4,y0+cut*.15,x0+cut,y0);c.closePath()};
+  // card body with glow, then a shine
+  c.save();c.shadowColor=r>=85?'rgba(255,77,141,.6)':'rgba(255,201,74,.55)';c.shadowBlur=80;shape();const g=c.createLinearGradient(x0,y0,x0+w,y0+h);g.addColorStop(0,tier.a);g.addColorStop(1,tier.b);c.fillStyle=g;c.fill();c.restore();
+  c.save();shape();c.clip();
+  const sh=c.createLinearGradient(x0,y0,x0+w,y0+h*.6);sh.addColorStop(.35,'rgba(255,255,255,0)');sh.addColorStop(.5,'rgba(255,255,255,.28)');sh.addColorStop(.65,'rgba(255,255,255,0)');c.fillStyle=sh;c.fillRect(x0,y0,w,h);
+    // the photo, fading into the card at the bottom
+  const im=await new Promise(res=>{const u=Ph.get(n);if(!u)return res(null);const i=new Image();i.onload=()=>res(i);i.onerror=()=>res(null);i.src=u});
+  const px=x0+300,py=y0+80,ps=440;
+  if(im)c.drawImage(im,px,py,ps,ps);else{c.fillStyle='rgba(0,0,0,.12)';c.fillRect(px,py,ps,ps);T([...n][0]||'؟',px+ps/2,py+ps*.68,'400 260px Lalezar',tier.ink)}
+  const fd=c.createLinearGradient(0,py+ps*.55,0,py+ps);fd.addColorStop(0,'rgba(0,0,0,0)');
+  const mid=r>=85?'rgba(26,12,60,1)':tier.b;fd.addColorStop(1,mid);c.fillStyle=fd;c.fillRect(px-2,py+ps*.55,ps+4,ps*.45+2);
+  const sd=c.createLinearGradient(px,0,px+90,0);sd.addColorStop(0,r>=85?'rgba(42,20,88,1)':tier.a);sd.addColorStop(1,'rgba(0,0,0,0)');c.fillStyle=sd;c.fillRect(px-2,py,92,ps);
+  c.restore();
+  shape();c.lineWidth=8;c.strokeStyle=r>=85?'#ffc94a':'rgba(255,255,255,.75)';c.stroke();
+  // rating column
+  const lx=x0+150;
+  T(String(r),lx,y0+250,'400 190px Lalezar',tier.ink,'center',260);
+  T('التقييم',lx,y0+310,'700 34px "IBM Plex Sans Arabic"',tier.sub);
+  c.fillStyle=tier.line;c.fillRect(lx-60,y0+345,120,4);
+  T(tier.n,lx,y0+410,'400 48px Lalezar',tier.ink,'center',260);
+  T('♠ ♥ ♣ ♦',lx,y0+475,'36px serif',tier.sub);
+  // name
+  T(n,x0+w/2,y0+600,'400 104px Lalezar',tier.ink,'center',w-120);
+  c.fillStyle=tier.line;c.fillRect(x0+90,y0+640,w-180,4);
+  // numbers, two rows of three
+  const st=[[s.g,'لعب'],[s.w,'فاز'],[pct+'%','نسبة الفوز'],[s.got,'سيكات جابها'],[s.on,'اتسيّك'],[s.bestRun,'أطول سلسلة']];
+  st.forEach(([v,l],i)=>{const cx=x0+w-150-(i%3)*(w-300)/2,cy=y0+745+Math.floor(i/3)*140;T(String(v),cx,cy,'400 84px Lalezar',tier.ink,'center',220);T(l,cx,cy+46,'700 30px "IBM Plex Sans Arabic"',tier.sub,'center',230)});
+  if(s.mate)T(`أكتر زول بيفوز معاهو: ${s.mate[0]} · ${plural(s.mate[1].w,'عشرة','عشرات')}`,x0+w/2,y0+1010,'700 30px "IBM Plex Sans Arabic"',tier.sub,'center',w-200);
+  foot();
+  Ph.shotCv?.(K.cv,'كارت-'+n);
 };
 })();

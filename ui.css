@@ -639,3 +639,6 @@ body.hvsw[data-tab=hist] .low [data-pg=hist][data-hv]{animation:pgin .45s cubic-
 .gfacts span{font-size:12px;padding:6px 10px;border-radius:12px;background:rgba(255,255,255,.05)}
 .gfacts b{color:#ffe7a0}
 @media(prefers-reduced-motion:reduce){.gch path{animation:none;stroke-dashoffset:0}.gch circle{animation:none;opacity:1}}
+
+/* ---- player card button in the player page */
+.pcbtn{width:100%;margin:12px 0 0!important}
