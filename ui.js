@@ -11,13 +11,17 @@ const PK='west-photos';
 let P={};
 try{const o=JSON.parse(localStorage.getItem(PK)||'{}');for(const k in o)if(okUrl(o[k]))P[norm(k)]=o[k]}catch(e){}
 const store=()=>{try{localStorage.setItem(PK,JSON.stringify(P));return true}catch(e){return false}};
+// players added by hand in settings, and players taken off the settings list (their games stay in the record)
+const RK='west-roster';const RS={add:[],hide:[]};
+try{const o=JSON.parse(localStorage.getItem(RK)||'{}');RS.add=(o.add||[]).map(norm).filter(Boolean);RS.hide=(o.hide||[]).map(norm).filter(Boolean)}catch(e){}
+const rstore=()=>{try{localStorage.setItem(RK,JSON.stringify(RS))}catch(e){}};
 const inner=(n,u)=>u?`<img src="${u}" alt="" draggable="false">`:`<b>${esc([...n][0]||'؟')}</b>`;
 const Ph={
   changed:null,names:null,
   get:n=>P[norm(n)]||'',
   all:()=>({...P}),
   load(o){if(!o||typeof o!=='object')return 0;let c=0;for(const k in o)if(okUrl(o[k])&&norm(k)){P[norm(k)]=o[k];c++}store();Ph.refresh();return c},
-  set(n,u){n=norm(n);if(!n)return false;const old=P[n];if(u)P[n]=u;else delete P[n];if(!store()){if(old)P[n]=old;else delete P[n];return false}Ph.refresh();return true},
+  set(n,u){n=norm(n);if(!n)return false;if(u&&RS.hide.includes(n)){RS.hide=RS.hide.filter(x=>x!==n);rstore()}const old=P[n];if(u)P[n]=u;else delete P[n];if(!store()){if(old)P[n]=old;else delete P[n];return false}Ph.refresh();return true},
   refresh(){try{Ph.changed?.()}catch(e){}renderGrid()},
   split:s=>String(s||'').split(' و ').map(norm).filter(Boolean),
   // round avatar with a gold ring; a letter when there is no photo
@@ -43,13 +47,15 @@ const shrink=f=>new Promise((res,rej)=>{
 const sheet=document.createElement('div');sheet.id='phs';sheet.setAttribute('role','dialog');sheet.setAttribute('aria-modal','true');sheet.setAttribute('aria-label','صورة اللاعب');
 sheet.innerHTML=`<div class="phbox"><button type="button" class="hdx" id="phx" aria-label="اقفل">✕</button><div class="phc" id="phc"></div><h3 id="phn"></h3><p class="phm" id="phm" aria-live="polite"></p>
   <div class="tools"><button type="button" class="gold" id="php">اختار صورة</button><button type="button" class="ghost" id="phr">شيل الصورة</button></div>
+  <button type="button" class="x phd" id="phd" hidden>أمسح اللاعب من القائمة</button>
   <input type="file" id="phf" accept="image/*" hidden></div>`;
 document.body.appendChild(sheet);
 const $=id=>document.getElementById(id);
 let cur='';
 const paint=(pop)=>{$('phc').innerHTML=Ph.card(cur,'xl'+(pop?' pop':''));$('phn').textContent=cur;const has=!!Ph.get(cur);$('phr').hidden=!has;$('php').textContent=has?'غيّر الصورة':'اختار صورة'};
-Ph.open=n=>{
+Ph.open=(n,fromList)=>{
   cur=norm(n);$('phm').textContent='';
+  {const d=$('phd');d.hidden=!(fromList&&cur);delete d.dataset.sure;d.textContent='أمسح اللاعب من القائمة';d.classList.remove('sure')}
   if(!cur){$('phc').innerHTML='';$('phn').textContent='اللاعب ده ما عندو اسم';$('phm').textContent='أكتب اسم اللاعب أول، وبعدين ضيف صورتو.';$('php').hidden=true;$('phr').hidden=true}
   else{$('php').hidden=false;paint()}
   sheet.classList.add('on');document.body.classList.add('modal');
@@ -65,12 +71,19 @@ $('phf').addEventListener('change',async e=>{
   try{const u=await shrink(f);if(Ph.set(cur,u)){$('phm').textContent='الصورة اتحفظت.';paint(true);window.Sfx?.play('add')}else $('phm').textContent='الجوال مليان، ما قدرت أحفظ الصورة. شيل صور قديمة وجرّب تاني.'}
   catch(err){$('phm').textContent='ما قدرت أفتح الصورة دي. جرّب صورة تانية.'}
 });
+$('phd').addEventListener('click',()=>{
+  const d=$('phd');if(!cur)return;
+  if(!d.dataset.sure){d.dataset.sure='1';d.textContent='متأكد؟ أضغط تاني عشان تمسحو';d.classList.add('sure');return}
+  const n=cur;RS.add=RS.add.filter(x=>x!==n);if(!RS.hide.includes(n))RS.hide.push(n);rstore();
+  if(P[n])Ph.set(n,'');else renderGrid();
+  closeSheet();window.Sfx?.play('del');
+});
 $('phr').addEventListener('click',()=>{Ph.set(cur,'');$('phm').textContent='الصورة اتشالت.';paint();window.Sfx?.play('del')});
 // any avatar with data-ph (or data-pin: the name typed in that input) opens the sheet
 document.addEventListener('click',e=>{
   const a=e.target.closest('[data-ph],[data-pin]');if(!a)return;
   e.preventDefault();e.stopPropagation();
-  Ph.open(a.dataset.ph!=null?a.dataset.ph:($(a.dataset.pin)?.value||''));
+  Ph.open(a.dataset.ph!=null?a.dataset.ph:($(a.dataset.pin)?.value||''),!!a.closest('#phgrid'));
 });
 // the avatar on a score card follows the name while it is typed
 document.addEventListener('input',e=>{
@@ -215,7 +228,7 @@ low.prepend(top);
 const snd=document.createElement('section');snd.className='hist';snd.dataset.pg='more';
 snd.innerHTML='<h2>الصوت والموسيقى</h2><div class="tools setb" id="setb"></div>';
 const phs=document.createElement('section');phs.className='hist';phs.dataset.pg='more';
-phs.innerHTML='<h2>صور اللاعبين</h2><p class="note">أضغط على أي لاعب عشان تضيف صورتو أو تغيّرها. بتقدر تضيفها كمان من صورة اللاعب في كروت اللعب أو في اللستة. الصور محفوظة في الجوال ده، وبتمشي مع النسخة الاحتياطية.</p><div class="phgrid" id="phgrid"></div>';
+phs.innerHTML='<h2>صور اللاعبين</h2><p class="note">أضغط على أي لاعب عشان تضيف صورتو أو تغيّرها أو تمسحو من القائمة. وبتقدر تضيف لاعب جديد من تحت. بتقدر تضيفها كمان من صورة اللاعب في كروت اللعب أو في اللستة. الصور محفوظة في الجوال ده، وبتمشي مع النسخة الاحتياطية.</p><form class="phadd" id="phadd"><input id="phan" placeholder="اسم لاعب جديد" autocomplete="off" aria-label="اسم لاعب جديد"><button type="submit" class="gold">ضيف لاعب</button></form><div class="phgrid" id="phgrid"></div>';
 const bk=secs[5];
 low.insertBefore(snd,bk||null);low.insertBefore(phs,bk||null);
 // maker's mark: on the splash, faint over every screen, and at the foot of settings
@@ -227,10 +240,15 @@ const cr=document.createElement('section');cr.className='hist mkcr';cr.dataset.p
 const lb=$('lstb');if(lb)lb.hidden=true;
 function renderGrid(){
   const g=$('phgrid');if(!g)return;
-  const list=[...new Set([...(Ph.names?.()||[]),...Object.keys(P)].map(norm).filter(n=>n&&!/^لاعب \d+$/.test(n)))].sort((a,b)=>(!!P[b]-!!P[a])||a.localeCompare(b,'ar'));
+  const list=[...new Set([...(Ph.names?.()||[]),...Object.keys(P),...RS.add].map(norm).filter(n=>n&&!/^لاعب \d+$/.test(n)&&!RS.hide.includes(n)))].sort((a,b)=>(!!P[b]-!!P[a])||a.localeCompare(b,'ar'));
   g.innerHTML=list.length?list.map(n=>`<button type="button" class="phtile" data-ph="${esc(n)}">${Ph.card(n,'md')}</button>`).join(''):'<p class="empty">لسه ما في لاعبين. أكتب أسماء الفرق في اللستة أو في كروت اللعب.</p>';
 }
 Ph.grid=renderGrid;
+$('phadd').addEventListener('submit',e=>{
+  e.preventDefault();const f=$('phan'),n=norm(f.value);if(!n){f.focus();return}
+  RS.hide=RS.hide.filter(x=>x!==n);if(!RS.add.includes(n))RS.add.push(n);rstore();
+  f.value='';renderGrid();window.Sfx?.play('add');Ph.open(n,true);
+});
 
 // tab bar
 const bar=document.createElement('nav');bar.id='tabs';bar.setAttribute('aria-label','أقسام التطبيق');
