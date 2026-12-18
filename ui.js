@@ -238,6 +238,10 @@ const wm=document.createElement('div');wm.className='mkwm';wm.setAttribute('aria
 const cr=document.createElement('section');cr.className='hist mkcr';cr.dataset.pg='more';cr.innerHTML='<div class="mkc"><span class="mks">♠♥♣♦</span><p>'+T+'</p><b dir="ltr">'+N+'</b><small>ويست © '+new Date().getFullYear()+'</small></div>';low.appendChild(cr)}
 ['mus','sfx'].forEach(id=>{const b=$(id);if(b)$('setb').appendChild(b)});
 const lb=$('lstb');if(lb)lb.hidden=true;
+// the "last night's result" picture button also sits at the top of the sik screen
+{const src=$('shotLast'),sk=document.querySelector('.low section.hist[data-pg="sik"]');
+if(src&&sk){const c=src.cloneNode(true);c.id='shotLast2';sk.prepend(c);c.addEventListener('click',()=>src.click());
+const sync=()=>{c.hidden=src.hidden};sync();new MutationObserver(sync).observe(src,{attributes:true,attributeFilter:['hidden']})}}
 function renderGrid(){
   const g=$('phgrid');if(!g)return;
   const list=[...new Set([...(Ph.names?.()||[]),...Object.keys(P),...RS.add].map(norm).filter(n=>n&&!/^لاعب \d+$/.test(n)&&!RS.hide.includes(n)))].sort((a,b)=>(!!P[b]-!!P[a])||a.localeCompare(b,'ar'));
